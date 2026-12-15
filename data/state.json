@@ -48,7 +48,8 @@
       "p": 249,
       "c": 2,
       "d": "Light and easy to carry, with a spill-safe lid and a comfy grip.",
-      "k": "Tumblers"
+      "k": "Tumblers",
+      "img": "images/products/product-2-sipper-tumbler.png?v=1797371349363"
     },
     {
       "id": 3,
@@ -115,5 +116,5 @@
       "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
     }
   ],
-  "_updatedAt": 1797367685882
+  "_updatedAt": 1797372094137
 }

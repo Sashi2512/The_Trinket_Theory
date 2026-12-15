@@ -58,7 +58,8 @@
       "p": 49,
       "c": 1,
       "d": "A bright rubber ball that bounces high. Great for kids and pets.",
-      "k": "Balls"
+      "k": "Balls",
+      "img": "images/products/product-3-bouncy-ball.png?v=1797374014761"
     },
     {
       "id": 4,
@@ -85,7 +86,8 @@
       "p": 79,
       "c": 1,
       "d": "Smooth snap clips that sit flat and stay put. Easy to wear every day.",
-      "k": "Clips"
+      "k": "Clips",
+      "img": "images/products/product-6-snap-clips.png?v=1797374033337"
     },
     {
       "id": 7,
@@ -116,5 +118,5 @@
       "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
     }
   ],
-  "_updatedAt": 1797372094137
+  "_updatedAt": 1797374091026
 }

@@ -1,0 +1,329 @@
+/* Bottom Combo Notification Logic */
+let nt = 0;
+const seenC = () => {
+  try { return JSON.parse(sessionStorage.getItem('stallseen') || '[]'); } catch (e) { return []; }
+};
+
+function skipNote() {
+  const n = $('#note');
+  clearTimeout(nt);
+  n.classList.remove('show');
+  n.classList.add('skip');
+}
+
+function offer(pid) {
+  const sn = seenC();
+  const c = S.combos.find(x => cok(x) && (x.a == pid || x.b == pid) && !cart['c' + x.id] && !sn.includes(x.id));
+  if (!c) return;
+  try { sessionStorage.setItem('stallseen', JSON.stringify([...sn, c.id])); } catch (e) {}
+  const a = find(c.a), b = find(c.b), pr = cprice(c), sv = csum(c) - pr, n = $('#note');
+  n.innerHTML = `<button class="nmain" data-copen="${c.id}">
+    <span class="nth">${pic(a, PAL[a.c || 0][1])}</span>
+    <span class="ntx">
+      <span class="nbadge">Combo Offer</span>
+      <b>Go with the ${esc(c.n)}?</b>
+      <small>${esc(a.n)} + ${esc(b.n)} · ${cur(pr)}${sv > 0 ? ' · save ' + cur(sv) : ''}</small>
+    </span>
+  </button>
+  <button class="nx" data-go="skipnote" aria-label="Skip">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 12h14M13 6l6 6-6 6"/>
+    </svg>
+  </button>`;
+  n.className = '';
+  void n.offsetWidth;
+  n.classList.add('show');
+  clearTimeout(nt);
+  nt = setTimeout(skipNote, 9500);
+}
+
+function addCombo(id) {
+  const c = cmb(id);
+  if (!cok(c)) return;
+  [c.a, c.b].forEach(pid => {
+    const k = Object.keys(cart).find(k => k[0] !== 'c' && k.split('-')[0] == pid);
+    if (k && --cart[k] < 1) delete cart[k];
+  });
+  const k = 'c' + id;
+  cart[k] = (cart[k] || 0) + 1;
+  refresh();
+  bump();
+}
+
+function addCur() {
+  const b = $('#addc'), cb = openCombo && cmb(openCombo);
+  if (cb) {
+    if (!cok(cb)) return;
+    addCombo(cb.id);
+    b.firstChild.textContent = 'Added ✓ ';
+    const h = $('#ihn');
+    if (h) h.textContent = 'This combo is in your cart.';
+    setTimeout(() => { if ($('#addc')) $('#addc').firstChild.textContent = 'Add combo to cart '; }, 1000);
+    return;
+  }
+  if (find(openId).out) return;
+  addTo(openId, ci);
+  b.firstChild.textContent = 'Added ✓ ';
+  setTimeout(() => { if ($('#addc')) $('#addc').firstChild.textContent = 'Add to cart '; }, 1000);
+}
+
+function drawCombo() {
+  const c = cmb(openCombo), a = find(c.a), b = find(c.b), s = csum(c), pr = cprice(c), sv = s - pr, ok = cok(c);
+  $('#iart').innerHTML = `<div class="duo">${[a, b].map(p => `<div>${pic(p, PAL[p.c || 0][1])}</div>`).join('')}</div>`;
+  $('#sw').style.display = 'none';
+  $('#iname').textContent = c.n;
+  $('#idesc').textContent = c.d || '';
+  const held = [a, b].filter(p => Object.keys(cart).some(k => k[0] !== 'c' && k.split('-')[0] == p.id));
+  $('#iinc').innerHTML = `<div class="inc">${[a, b].map(p => `<span><b>${esc(p.n)}</b>${cur(p.p)}</span>`).join('<i>+</i>')}</div>` +
+    (sv > 0 ? `<p class="hn">Bought separately ${cur(s)}. You save ${cur(sv)}.</p>` : '') +
+    (held.length ? `<p class="hn" id="ihn">${held.map(p => esc(p.n)).join(' and ')} already in your cart will be swapped into this combo.</p>` : '');
+  $('#iprice').textContent = cur(pr);
+  const ab = $('#addc');
+  ab.disabled = !ok;
+  ab.firstChild.textContent = ok ? 'Add combo to cart ' : 'Unavailable ';
+}
+
+function comboLine(k) {
+  const c = cmb(k.slice(1)), a = find(c.a), b = find(c.b);
+  return `<div class="ln"><div class="th">${pic(a, PAL[a.c || 0][1])}</div><div><b>${esc(c.n)}</b><small>${esc(a.n)} + ${esc(b.n)} · ${cur(cprice(c))}</small></div><div class="st"><button data-dec="${k}" aria-label="Remove one">−</button><span>${cart[k]}</span><button data-inc="${k}" aria-label="Add one">+</button></div></div>`;
+}
+
+const comboCards = () => S.combos.filter(cok).map((c, i) => {
+  const a = find(c.a), b = find(c.b), q = cart['c' + c.id] || 0;
+  return `<div class="card combo" style="--n:${i}" data-copen="${c.id}"><div class="im duo">${[a, b].map(p => `<div>${pic(p, PAL[p.c || 0][1])}</div>`).join('')}</div><div class="row"><div><b>${esc(c.n)}</b><small>${esc(a.n)} + ${esc(b.n)} · ${cur(cprice(c))}</small></div><button class="add" data-addc="${c.id}" aria-label="Add ${esc(c.n)} to cart">${PLUS}${q ? `<i>${q}</i>` : ''}</button></div></div>`;
+}).join('') || '<p class="empty" style="grid-column:1/-1">No combos right now.</p>';
+
+const ORDER = ['home', 'menu', 'item'];
+let here = 'home';
+
+function view(v) {
+  const prev = here, t = ORDER.indexOf(v);
+  here = v;
+  ORDER.forEach((n, i) => {
+    const e = $('#v-' + n);
+    e.classList.toggle('on', i === t);
+    e.classList.toggle('pre', i < t);
+  });
+  $('#cartbar').classList.toggle('show', v === 'menu');
+  if (v === 'menu' && prev === 'home') menu(true);
+}
+
+function menu(anim) {
+  const chipList = ['All', ...(S.combos.some(cok) ? ['Combos'] : []), ...S.cats];
+  if (!chipList.includes(cat)) cat = 'All';
+  $('#chips').innerHTML = chipList.map(c => `<button class="chip${c === cat ? ' on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  $('#grid').innerHTML = cat === 'Combos' ? comboCards() : P.filter(p => !p.hide && (cat === 'All' || p.t === cat)).map((p, i) => {
+    const q = qtyOf(p.id);
+    return `<div class="card${p.out ? ' out' : ''}" style="--n:${i}" data-open="${p.id}"><div class="im">${pic(p, PAL[p.c || 0][1])}</div><div class="row"><div><b>${esc(p.n)}</b><small>${p.out ? 'Sold out' : cur(p.p)}</small></div><button class="add" data-add="${p.id}"${p.out ? ' disabled' : ''} aria-label="Add ${esc(p.n)} to cart">${PLUS}${q ? `<i${p.id == popId ? ' class="pop"' : ''}>${q}</i>` : ''}</button></div></div>`;
+  }).join('') || '<p class="empty" style="grid-column:1/-1">Nothing here yet.</p>';
+  $('#grid').classList.toggle('enter', !!anim);
+}
+
+function drawItem() {
+  if (openCombo) return drawCombo();
+  $('#iinc').innerHTML = '';
+  const p = find(openId);
+  $('#iart').innerHTML = pic(p, PAL[ci][1]);
+  const hideSw = !!p.img || p.k === 'DietCoke';
+  $('#sw').style.display = hideSw ? 'none' : 'flex';
+  $('#sw').innerHTML = PAL.map((c, i) => `<button class="sw${i === ci ? ' on' : ''}" data-ci="${i}" aria-label="${c[0]}"><span style="border-color:${c[1]}"></span></button>`).join('');
+  $('#iname').textContent = p.n;
+  $('#idesc').textContent = p.d;
+  $('#iprice').textContent = cur(p.p);
+  const ab = $('#addc');
+  ab.disabled = !!p.out;
+  ab.firstChild.textContent = p.out ? 'Sold out ' : 'Add to cart ';
+}
+
+/* WhatsApp & Copy Cart Formatting */
+function formatOrderText() {
+  const ks = Object.keys(cart);
+  if (!ks.length) return '';
+  const lines = [`*New Order - ${SHOP.name}*${SHOP.badge ? ' (' + SHOP.badge + ')' : ''}`, ''];
+  ks.forEach(k => {
+    const q = cart[k];
+    if (k[0] === 'c') {
+      const c = cmb(k.slice(1));
+      const a = find(c.a), b = find(c.b);
+      lines.push(`• ${q}x ${c.n} (${a.n} + ${b.n}) — ${cur(q * cprice(c))}`);
+    } else {
+      const [id, c] = k.split('-');
+      const p = find(id);
+      if (!p) return;
+      const variant = (p.img || p.k === 'DietCoke') ? '' : ` (${PAL[c || 0][0]})`;
+      lines.push(`• ${q}x ${p.n}${variant} — ${cur(q * p.p)}`);
+    }
+  });
+  lines.push('', `*Total: ${cur(total())}*`);
+  return lines.join('\n');
+}
+
+function orderWhatsApp() {
+  const text = formatOrderText();
+  if (!text) return;
+  const phone = String(SHOP.whatsapp || '').replace(/\D/g, '');
+  if (!phone) {
+    $('#sh-hint').textContent = 'Set a WhatsApp number in Admin settings first, or use Copy cart.';
+    return;
+  }
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+}
+
+function copyCart() {
+  const text = formatOrderText();
+  if (!text) return;
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    const lbl = $('#cp-txt');
+    if (lbl) {
+      lbl.textContent = 'Copied ✓';
+      setTimeout(() => { if ($('#cp-txt')) $('#cp-txt').textContent = 'Copy cart'; }, 1600);
+    }
+  } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function sheet() {
+  const ks = Object.keys(cart);
+  $('#lines').innerHTML = ks.length ? ks.map(k => {
+    if (k[0] === 'c') return comboLine(k);
+    const [id, c] = k.split('-'), p = find(id);
+    if (!p) return '';
+    const noColor = !!p.img || p.k === 'DietCoke';
+    return `<div class="ln"><div class="th">${pic(p, PAL[c || 0][1])}</div><div><b>${esc(p.n)}</b><small>${noColor ? '' : PAL[c || 0][0] + ' · '}${cur(p.p)}</small></div><div class="st"><button data-dec="${k}" aria-label="Remove one">−</button><span>${cart[k]}</span><button data-inc="${k}" aria-label="Add one">+</button></div></div>`;
+  }).join('') : '<p class="empty">Your cart is empty. Tap + on any item to add it.</p>';
+  $('#stot').textContent = cur(total());
+  const empty = ks.length === 0;
+  $('#wa-btn').disabled = empty;
+  $('#cp-btn').disabled = empty;
+}
+
+function refresh() {
+  try { sessionStorage.setItem('stallcart', JSON.stringify(cart)); } catch (e) {}
+  menu();
+  sheet();
+  $('#tot').textContent = cur(total());
+  const n = count();
+  document.querySelectorAll('.dcnt').forEach(b => {
+    b.textContent = n;
+    b.hidden = !n;
+  });
+}
+
+function bump() {
+  const b = $('#cartbar');
+  b.classList.remove('bump');
+  void b.offsetWidth;
+  b.classList.add('bump');
+}
+
+function addTo(id, c) {
+  const k = id + '-' + c;
+  cart[k] = (cart[k] || 0) + 1;
+  popId = +id;
+  refresh();
+  popId = 0;
+  bump();
+  offer(+id);
+}
+
+document.addEventListener('click', e => {
+  if (e.target.closest('#shop')) return;
+  const t = e.target.closest('[data-add],[data-addc],[data-copen],[data-open],[data-cat],[data-ci],[data-inc],[data-dec],[data-go]');
+  if (!t) return;
+  const d = t.dataset;
+  if (d.copen) {
+    skipNote();
+    openCombo = +d.copen;
+    drawItem();
+    view('item');
+    $('#v-item').scrollTop = 0;
+    return;
+  }
+  if (d.addc) {
+    addCombo(+d.addc);
+    return;
+  }
+  if (d.add) {
+    if (!find(d.add).out) addTo(d.add, find(d.add).c || 0);
+    return;
+  }
+  if (d.open) {
+    openCombo = null;
+    openId = +d.open;
+    ci = find(openId).c || 0;
+    drawItem();
+    view('item');
+    $('#v-item').scrollTop = 0;
+    return;
+  }
+  if (d.cat) {
+    if (d.cat === cat) return;
+    cat = d.cat;
+    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.cat === cat));
+    t.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    const g = $('#grid');
+    g.classList.add('fade');
+    setTimeout(() => {
+      menu(true);
+      g.classList.remove('fade');
+    }, 200);
+    return;
+  }
+  if (d.ci) {
+    ci = +d.ci;
+    drawItem();
+    return;
+  }
+  if (d.inc) {
+    cart[d.inc]++;
+    refresh();
+    return;
+  }
+  if (d.dec) {
+    if (--cart[d.dec] < 1) delete cart[d.dec];
+    refresh();
+    return;
+  }
+  const g = d.go;
+  if (g === 'theme') applyTheme(isDarkTheme() ? 'light' : 'dark');
+  else if (g === 'whatsapp') orderWhatsApp();
+  else if (g === 'copy') copyCart();
+  else if (g === 'cart') { sheet(); $('#sheet').classList.add('on'); }
+  else if (g === 'skipnote') skipNote();
+  else if (g === 'close') $('#sheet').classList.remove('on');
+  else if (g === 'clear') { Object.keys(cart).forEach(k => delete cart[k]); refresh(); }
+  else if (g === 'addcur') addCur();
+  else view(g);
+});
+
+function heroInit() {
+  $('#pill').textContent = SHOP.badge || '';
+  $('#tag').textContent = '· ' + SHOP.tag + ' ·';
+  $('#head').textContent = SHOP.headline;
+  $('#shop').textContent = SHOP.name;
+  const h = find(SHOP.hero) || P[0];
+  $('#a1').innerHTML = h ? pic(h, PAL[h.c || 0][1]) : '';
+}
+
+heroInit();
+
+try {
+  const c = JSON.parse(sessionStorage.getItem('stallcart') || '{}');
+  for (const k in c) {
+    if (k[0] === 'c') {
+      if (cok(cmb(k.slice(1)))) cart[k] = c[k];
+    } else {
+      const p = find(k.split('-')[0]);
+      if (p && !p.out && !p.hide) cart[k] = c[k];
+    }
+  }
+} catch (e) {}
+refresh();

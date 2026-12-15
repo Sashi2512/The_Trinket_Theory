@@ -1,0 +1,69 @@
+const SUN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+const MOON_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const PLUS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+
+/* Crisp Inline SVG Artwork */
+function art(t, h) {
+  if (t === 'Bowl') {
+    return `<svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="110" cy="154" rx="56" ry="9" fill="#2a1418" opacity=".14"/>
+      <path d="M74 140h72l-4 11c-1 3-4 5-8 5H86c-4 0-7-2-8-5z" fill="#f6c7d2" stroke="#2a1418" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M32 62h156c0 48-28 80-78 80S32 110 32 62z" fill="#fff7f8" stroke="#2a1418" stroke-width="3.8" stroke-linejoin="round"/>
+      <ellipse cx="110" cy="62" rx="78" ry="16" fill="#ffd9e2" stroke="#2a1418" stroke-width="3.8"/>
+      <ellipse cx="110" cy="64" rx="68" ry="11" fill="#f7b3c4" opacity=".65"/>
+      <!-- Tiny pink polka dots -->
+      <circle cx="62" cy="92" r="4" fill="${h}"/>
+      <circle cx="88" cy="108" r="3.8" fill="${h}"/>
+      <circle cx="114" cy="94" r="4.2" fill="${h}"/>
+      <circle cx="138" cy="112" r="3.6" fill="${h}"/>
+      <circle cx="76" cy="123" r="3.4" fill="${h}"/>
+      <circle cx="116" cy="126" r="3.8" fill="${h}"/>
+      <!-- Gloss highlight -->
+      <path d="M48 84c4 18 14 33 28 42" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+      <!-- Cute bow on the side -->
+      <g transform="translate(166, 84) rotate(12)">
+        <path d="M0 0c-12-10-22-4-18 6 3 7 12 4 18-6z" fill="#e8668a" stroke="#2a1418" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M0 0c12-10 22-4 18 6-3 7-12 4-18-6z" fill="#e8668a" stroke="#2a1418" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M-2 2l-8 16M2 2l9 15" stroke="#e8668a" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M-2 2l-8 16M2 2l9 15" stroke="#2a1418" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="0" cy="0" r="4.5" fill="#ff9bb5" stroke="#2a1418" stroke-width="2.5"/>
+      </g>
+    </svg>`;
+  }
+  if (t === 'DietCoke') {
+    return `<svg viewBox="0 0 220 200" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="110" cy="182" rx="46" ry="8" fill="#2a1418" opacity=".15"/>
+      <rect x="78" y="18" width="64" height="16" rx="7" fill="#ffffff" stroke="#2a1418" stroke-width="3.5"/>
+      <path d="M68 34h84l-9 138c-1 6-6 10-12 10H89c-6 0-11-4-12-10z" fill="#faf7f5" stroke="#2a1418" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M71 64h78l-4 58H75z" fill="#d9232e"/>
+      <path d="M71 64h78l-2 14H73z" fill="#2a1418" opacity=".14"/>
+      <path d="M75 122h70l-2 12H77z" fill="#2a1418" opacity=".12"/>
+      <text x="110" y="92" text-anchor="middle" fill="#ffffff" font-family="Inter,system-ui,sans-serif" font-size="13" font-weight="700" letter-spacing="1.5">diet</text>
+      <text x="110" y="109" text-anchor="middle" fill="#ffffff" font-family="Inter,system-ui,sans-serif" font-size="15" font-weight="700" font-style="italic">Coke</text>
+      <path d="M84 44h7l-6 116h-7z" fill="#ffffff" opacity=".5"/>
+    </svg>`;
+  }
+  if (t === 'Tumblers') {
+    return `<svg viewBox="0 0 100 100">
+      <rect x="30" y="6" width="40" height="10" rx="5" fill="#fff" opacity=".94"/>
+      <path d="M26 16h48l-6 74a6 6 0 0 1-6 5H38a6 6 0 0 1-6-5z" fill="${h}"/>
+      <path d="M26 16h48l-.9 11H26.9z" fill="#000" opacity=".15"/>
+      <path d="M34 33h7l-3 53h-4z" fill="#fff" opacity=".35"/>
+    </svg>`;
+  }
+  if (t === 'Balls') {
+    return `<svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="93" rx="26" ry="4" fill="#000" opacity=".12"/>
+      <circle cx="50" cy="52" r="37" fill="${h}"/>
+      <path d="M15 44Q50 70 85 44M16 64Q50 40 84 64" stroke="#fff" stroke-width="3" fill="none" opacity=".58"/>
+      <ellipse cx="36" cy="34" rx="10" ry="6" transform="rotate(-35 36 34)" fill="#fff" opacity=".42"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 100 100">
+    <path d="M14 62Q50 12 86 62" stroke="${h}" stroke-width="16" stroke-linecap="round" fill="none"/>
+    <path d="M22 72Q50 42 78 72" stroke="${h}" stroke-width="7" stroke-dasharray="5 5" fill="none"/>
+    <circle cx="50" cy="34" r="4" fill="#fff" opacity=".65"/>
+  </svg>`;
+}
+
+const pic = (p, h) => p.img ? `<img src="${esc(p.img)}" alt="${esc(p.n)}">` : art(p.k || p.t, h);

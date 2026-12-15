@@ -85,7 +85,10 @@
 
 .pr { display: grid; grid-template-columns: 88px 1fr; gap: 12px; }
 .pt { align-self: start; display: grid; place-items: center; aspect-ratio: 900/698; }
+.pt.logo-prev { aspect-ratio: 1 / 1; }
 .pt svg, .pt img { width: 88%; height: 88%; object-fit: contain; }
+.pt.logo-prev img, .pt.logo-prev svg { border-radius: 50%; object-fit: cover; }
+.img-path { font-size: 12px !important; opacity: .9; }
 .pf { display: grid; gap: 8px; min-width: 0; }
 .pf input, .pf select, .pf textarea, .cat select, .cat .two input { margin-top: 0 !important; }
 .two { display: grid; grid-template-columns: 95px 1fr; gap: 8px; }

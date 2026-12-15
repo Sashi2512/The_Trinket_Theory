@@ -47,7 +47,7 @@
 
 html { scroll-padding-top: env(safe-area-inset-top, 0px); }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; }
+html, body { height: 100%; overflow-x: hidden; overscroll-behavior-x: none; }
 
 body {
   background: var(--bg);
@@ -79,6 +79,8 @@ svg { display: block; }
   position: absolute;
   inset: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
   visibility: hidden;
   opacity: 0;
   transform: translateX(8%) scale(.985);

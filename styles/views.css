@@ -160,13 +160,14 @@
   place-items: center;
 }
 
-.brand-logo svg { width: 100%; height: 100%; }
+.brand-logo svg, .brand-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .panel {
   background: var(--bg);
   border-radius: 44px 44px 0 0;
   padding: 28px 18px 130px;
   min-height: calc(100% - 76px);
+  overflow-x: hidden;
 }
 
 .panel h2 {
@@ -178,17 +179,23 @@
 }
 
 #chips {
+  position: relative;
   display: flex;
   gap: 9px;
   overflow-x: auto;
+  overflow-y: hidden;
   margin: 18px -18px 0;
   padding: 0 18px;
   scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 #chips::-webkit-scrollbar { display: none; }
 
 .chip {
+  flex: none;
   border: 1.4px solid var(--ink);
   border-radius: 99px;
   padding: 9px 20px;
@@ -208,7 +215,7 @@
 
 #grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
   margin-top: 20px;
   transition: opacity .2s ease, transform .2s ease;
@@ -228,6 +235,7 @@
   padding: 12px;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   cursor: pointer;
   transition: transform .18s ease;
 }
@@ -257,6 +265,8 @@
   padding-top: 8px;
   gap: 6px;
 }
+
+.row > div { min-width: 0; }
 
 .row b {
   font-size: 14px;

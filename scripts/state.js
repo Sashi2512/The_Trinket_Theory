@@ -9,6 +9,9 @@ function loadPersistedState() {
     const raw = localStorage.getItem(LOCAL_STATE_KEY);
     if (!raw) return BASE_STATE;
     const parsed = JSON.parse(raw);
+    if (BASE_STATE._updatedAt && (!parsed._updatedAt || BASE_STATE._updatedAt > parsed._updatedAt)) {
+      return BASE_STATE;
+    }
     if (parsed && parsed.shop && Array.isArray(parsed.cats) && Array.isArray(parsed.products)) {
       return {
         ...BASE_STATE,
@@ -24,6 +27,8 @@ function loadPersistedState() {
 const S = loadPersistedState();
 const SHOP = S.shop;
 if (SHOP.whatsapp === undefined) SHOP.whatsapp = '919876543210';
+if (SHOP.heroImg === undefined) SHOP.heroImg = '';
+if (SHOP.logoImg === undefined) SHOP.logoImg = '';
 const P = S.products;
 if (!S.combos) S.combos = [];
 

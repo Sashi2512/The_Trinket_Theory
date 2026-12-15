@@ -18,7 +18,7 @@ function offer(pid) {
   try { sessionStorage.setItem('stallseen', JSON.stringify([...sn, c.id])); } catch (e) {}
   const a = find(c.a), b = find(c.b), pr = cprice(c), sv = csum(c) - pr, n = $('#note');
   n.innerHTML = `<button class="nmain" data-copen="${c.id}">
-    <span class="nth">${pic(a, PAL[a.c || 0][1])}</span>
+    <span class="nth">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.n)}">` : pic(a, PAL[a.c || 0][1])}</span>
     <span class="ntx">
       <span class="nbadge">Combo Offer</span>
       <b>Go with the ${esc(c.n)}?</b>
@@ -69,7 +69,9 @@ function addCur() {
 
 function drawCombo() {
   const c = cmb(openCombo), a = find(c.a), b = find(c.b), s = csum(c), pr = cprice(c), sv = s - pr, ok = cok(c);
-  $('#iart').innerHTML = `<div class="duo">${[a, b].map(p => `<div>${pic(p, PAL[p.c || 0][1])}</div>`).join('')}</div>`;
+  $('#iart').innerHTML = c.img
+    ? `<img src="${esc(c.img)}" alt="${esc(c.n)}">`
+    : `<div class="duo">${[a, b].map(p => `<div>${pic(p, PAL[p.c || 0][1])}</div>`).join('')}</div>`;
   $('#sw').style.display = 'none';
   $('#iname').textContent = c.n;
   $('#idesc').textContent = c.d || '';
@@ -85,12 +87,16 @@ function drawCombo() {
 
 function comboLine(k) {
   const c = cmb(k.slice(1)), a = find(c.a), b = find(c.b);
-  return `<div class="ln"><div class="th">${pic(a, PAL[a.c || 0][1])}</div><div><b>${esc(c.n)}</b><small>${esc(a.n)} + ${esc(b.n)} · ${cur(cprice(c))}</small></div><div class="st"><button data-dec="${k}" aria-label="Remove one">−</button><span>${cart[k]}</span><button data-inc="${k}" aria-label="Add one">+</button></div></div>`;
+  const thumb = c.img ? `<img src="${esc(c.img)}" alt="${esc(c.n)}">` : pic(a, PAL[a.c || 0][1]);
+  return `<div class="ln"><div class="th">${thumb}</div><div><b>${esc(c.n)}</b><small>${esc(a.n)} + ${esc(b.n)} · ${cur(cprice(c))}</small></div><div class="st"><button data-dec="${k}" aria-label="Remove one">−</button><span>${cart[k]}</span><button data-inc="${k}" aria-label="Add one">+</button></div></div>`;
 }
 
 const comboCards = () => S.combos.filter(cok).map((c, i) => {
   const a = find(c.a), b = find(c.b), q = cart['c' + c.id] || 0;
-  return `<div class="card combo" style="--n:${i}" data-copen="${c.id}"><div class="im duo">${[a, b].map(p => `<div>${pic(p, PAL[p.c || 0][1])}</div>`).join('')}</div><div class="row"><div><b>${esc(c.n)}</b><small>${esc(a.n)} + ${esc(b.n)} · ${cur(cprice(c))}</small></div><button class="add" data-addc="${c.id}" aria-label="Add ${esc(c.n)} to cart">${PLUS}${q ? `<i>${q}</i>` : ''}</button></div></div>`;
+  const media = c.img
+    ? `<div class="im"><img src="${esc(c.img)}" alt="${esc(c.n)}"></div>`
+    : `<div class="im duo">${[a, b].map(p => `<div>${pic(p, PAL[p.c || 0][1])}</div>`).join('')}</div>`;
+  return `<div class="card combo" style="--n:${i}" data-copen="${c.id}">${media}<div class="row"><div><b>${esc(c.n)}</b><small>${esc(a.n)} + ${esc(b.n)} · ${cur(cprice(c))}</small></div><button class="add" data-addc="${c.id}" aria-label="Add ${esc(c.n)} to cart">${PLUS}${q ? `<i>${q}</i>` : ''}</button></div></div>`;
 }).join('') || '<p class="empty" style="grid-column:1/-1">No combos right now.</p>';
 
 const ORDER = ['home', 'menu', 'item'];
@@ -108,10 +114,28 @@ function view(v) {
   if (v === 'menu' && prev === 'home') menu(true);
 }
 
+function centerChip(chipsEl, chipEl) {
+  if (!chipsEl || !chipEl) return;
+  const chipRect = chipEl.getBoundingClientRect();
+  const beltRect = chipsEl.getBoundingClientRect();
+  const targetLeft = chipsEl.scrollLeft + (chipRect.left - beltRect.left) - (chipsEl.clientWidth - chipRect.width) / 2;
+  const maxLeft = Math.max(0, chipsEl.scrollWidth - chipsEl.clientWidth);
+  const clamped = Math.max(0, Math.min(maxLeft, targetLeft));
+  chipsEl.scrollTo({ left: clamped, behavior: 'smooth' });
+}
+
 function menu(anim) {
   const chipList = ['All', ...(S.combos.some(cok) ? ['Combos'] : []), ...S.cats];
   if (!chipList.includes(cat)) cat = 'All';
-  $('#chips').innerHTML = chipList.map(c => `<button class="chip${c === cat ? ' on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  const chipsEl = $('#chips');
+  const existing = [...chipsEl.querySelectorAll('.chip')].map(el => el.dataset.cat);
+  if (existing.length === chipList.length && existing.every((c, idx) => c === chipList[idx])) {
+    chipsEl.querySelectorAll('.chip').forEach(el => el.classList.toggle('on', el.dataset.cat === cat));
+  } else {
+    const prevScroll = chipsEl.scrollLeft;
+    chipsEl.innerHTML = chipList.map(c => `<button class="chip${c === cat ? ' on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+    chipsEl.scrollLeft = prevScroll;
+  }
   $('#grid').innerHTML = cat === 'Combos' ? comboCards() : P.filter(p => !p.hide && (cat === 'All' || p.t === cat)).map((p, i) => {
     const q = qtyOf(p.id);
     return `<div class="card${p.out ? ' out' : ''}" style="--n:${i}" data-open="${p.id}"><div class="im">${pic(p, PAL[p.c || 0][1])}</div><div class="row"><div><b>${esc(p.n)}</b><small>${p.out ? 'Sold out' : cur(p.p)}</small></div><button class="add" data-add="${p.id}"${p.out ? ' disabled' : ''} aria-label="Add ${esc(p.n)} to cart">${PLUS}${q ? `<i${p.id == popId ? ' class="pop"' : ''}>${q}</i>` : ''}</button></div></div>`;
@@ -267,8 +291,9 @@ document.addEventListener('click', e => {
   if (d.cat) {
     if (d.cat === cat) return;
     cat = d.cat;
-    document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.cat === cat));
-    t.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    const chipsEl = $('#chips');
+    chipsEl.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.cat === cat));
+    centerChip(chipsEl, t);
     const g = $('#grid');
     g.classList.add('fade');
     setTimeout(() => {
@@ -310,7 +335,15 @@ function heroInit() {
   $('#head').textContent = SHOP.headline;
   $('#shop').textContent = SHOP.name;
   const h = find(SHOP.hero) || P[0];
-  $('#a1').innerHTML = h ? pic(h, PAL[h.c || 0][1]) : '';
+  $('#a1').innerHTML = SHOP.heroImg
+    ? `<img src="${esc(SHOP.heroImg)}" alt="${esc(SHOP.name)}">`
+    : (h ? pic(h, PAL[h.c || 0][1]) : '');
+  const logoEl = $('#brand-logo');
+  if (logoEl) {
+    logoEl.innerHTML = SHOP.logoImg
+      ? `<img src="${esc(SHOP.logoImg)}" alt="${esc(SHOP.name)} logo">`
+      : DEFAULT_LOGO_SVG;
+  }
 }
 
 heroInit();

@@ -2,6 +2,32 @@ const SUN_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" str
 const MOON_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 const PLUS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 
+const DEFAULT_LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="logo-stripes" width="24" height="200" patternUnits="userSpaceOnUse">
+      <rect width="12" height="200" fill="#a7b497"/>
+      <rect x="12" width="12" height="200" fill="#f6f1e6"/>
+    </pattern>
+    <clipPath id="logo-clip">
+      <circle cx="100" cy="100" r="95"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#logo-clip)">
+    <rect width="200" height="200" fill="url(#logo-stripes)"/>
+    <path d="M100 20c14 0 22 10 35 12 16 2 28 14 26 30-2 13 8 21 8 38s-10 25-8 38c2 16-10 28-26 30-13 2-21 12-35 12s-22-10-35-12c-16-2-28-14-26-30 2-13-8-21-8-38s10-25 8-38c-2-16 10-28 26-30 13-2 21-12 35-12z" fill="#f8d0d3" stroke="#e49aa4" stroke-width="4.5"/>
+    <path d="M91 49c-5-8-14-7-15 1-1 9 7 15 10 23 2 6-2 11-9 13-11 3-17 12-13 21 4 8 18 11 36 10 19-1 31-9 35-21 3-9 2-18-3-23-3 6-8 10-13 11 2-6 1-12-2-16-3 6-8 10-13 11-2-11-7-22-13-30z" fill="#fff8f6" stroke="#7d222e" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="83" cy="50" r="1.7" fill="#7d222e"/>
+    <path d="M76 51l-5 2 5 2" fill="#c96f7b"/>
+    <path d="M58 112c24 3 58 3 84 0M66 116c20 2 48 2 68 0" stroke="#7d222e" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M55 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM145 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#7d222e"/>
+    <path d="M42 75c8 2 14 8 16 16-8-2-14-8-16-16zm116 0c-8 2-14 8-16 16 8-2 14-8 16-16zM46 135c8-2 14-8 16-16-8 2-14 8-16 16zm108 0c-8-2-14-8-16-16 8 2 14 8 16 16z" fill="#788865"/>
+    <text x="100" y="136" text-anchor="middle" fill="#7d222e" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="22">Trinket</text>
+    <text x="100" y="156" text-anchor="middle" fill="#7d222e" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="22">Theory</text>
+    <text x="100" y="170" text-anchor="middle" fill="#7d222e" font-family="Georgia, serif" font-style="italic" font-size="10.5">by Bhumi</text>
+  </g>
+  <circle cx="100" cy="100" r="95" fill="none" stroke="#8b987b" stroke-width="5"/>
+</svg>`;
+
 /* Crisp Inline SVG Artwork */
 function art(t, h) {
   if (t === 'Bowl') {

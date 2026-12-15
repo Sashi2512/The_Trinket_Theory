@@ -1,0 +1,10 @@
+{
+  "name": "the-trinket-theory",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Trinket Theory stall menu web application",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  }
+}

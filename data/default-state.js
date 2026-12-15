@@ -5,6 +5,8 @@ window.STALL_BASE_STATE = {
     "headline": "Pick your favourites",
     "cur": "₹",
     "hero": 9,
+    "heroImg": "",
+    "logoImg": "",
     "badge": "SRUJAN 2026",
     "whatsapp": "919876543210"
   },

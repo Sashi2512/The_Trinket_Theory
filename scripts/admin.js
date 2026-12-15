@@ -1,10 +1,14 @@
 /* ---- Admin Panel (tap shop name 5 times within 3s) ---- */
 const HASH = 'bd34da86dbe586ca8e9a46136ef7319c59ebeb7fb8fca5fac030c4da463aecd5';
+const FALLBACK_SHAPES = ['Bowl', 'DietCoke', 'Tumblers', 'Balls', 'Clips'];
+
 let tp = [], bad = 0, lock = 0;
 let adminToken = '';
-let localProjectMode = false;
+let syncMode = 'browser'; // 'local' | 'github' | 'github-unconfigured' | 'browser'
+let repoInfo = { repo: 'Sashi2512/The_Trinket_Theory', branch: 'main' };
 let dirHandle = null;
 let autoSaveTimer = 0;
+let saveQueue = Promise.resolve();
 
 $('#shop').addEventListener('click', e => {
   e.stopPropagation();
@@ -22,21 +26,28 @@ async function sha(t) {
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
 
-async function detectLocalServer() {
+async function detectSyncBackend() {
   try {
-    const res = await fetch('/__local/status', { cache: 'no-store' });
-    if (!res.ok) return false;
+    const res = await fetch('/api/status', { cache: 'no-store' });
+    if (!res.ok) return { mode: 'browser' };
     const data = await res.json();
-    return !!(data && data.ok);
-  } catch (err) {
-    return false;
-  }
+    if (!data || !data.ok) return { mode: 'browser' };
+    if (data.mode === 'local') return { mode: 'local' };
+    if (data.mode === 'github') {
+      repoInfo = {
+        repo: data.repo || repoInfo.repo,
+        branch: data.branch || repoInfo.branch
+      };
+      return { mode: data.configured ? 'github' : 'github-unconfigured' };
+    }
+  } catch (err) {}
+  return { mode: 'browser' };
 }
 
 async function syncServerReminders() {
-  if (!localProjectMode || !adminToken) return;
+  if (syncMode !== 'local' || !adminToken) return;
   try {
-    const res = await fetch('/__local/reminders', {
+    const res = await fetch('/api/reminders', {
       headers: { 'X-Admin-Auth': adminToken },
       cache: 'no-store'
     });
@@ -74,7 +85,11 @@ async function unlock() {
   if (candidate === HASH) {
     bad = 0;
     adminToken = candidate;
-    localProjectMode = await detectLocalServer();
+    const status = await detectSyncBackend();
+    syncMode = status.mode;
+    if (syncMode === 'local' || syncMode === 'github') {
+      await syncRemoteState(true);
+    }
     await syncServerReminders();
     $('#adm').remove();
     const a = document.createElement('div');
@@ -97,25 +112,42 @@ function pathFieldValue(val) {
 }
 
 function pathPlaceholder(val, fallback) {
-  return String(val || '').startsWith('data:') ? 'Uploaded in browser storage' : fallback;
+  return String(val || '').startsWith('data:') ? 'Stored in browser only' : fallback;
 }
 
-function isProjectLinked() {
-  return localProjectMode || !!dirHandle;
+function isCloudOrProjectLinked() {
+  return syncMode === 'local' || syncMode === 'github' || !!dirHandle;
 }
 
 function defaultModeHint() {
-  if (isProjectLinked()) {
-    return 'Project folder linked — changes auto-save and images store directly inside images/ for Vercel.';
+  if (syncMode === 'github') {
+    return 'Live cloud sync active — every change and uploaded PNG saves to GitHub and updates all devices.';
+  }
+  if (syncMode === 'local' || dirHandle) {
+    return 'Project folder linked — every change and PNG saves directly inside your project files.';
+  }
+  if (syncMode === 'github-unconfigured') {
+    return 'Add GITHUB_TOKEN in Vercel so edits & PNGs save to GitHub and show on all devices.';
   }
   return window.showDirectoryPicker
-    ? 'Click "Connect project folder" above (or run "npm start") so uploaded PNGs & images save directly into your project files for Vercel.'
-    : 'Run "npm start" locally so uploaded PNGs & images save directly into images/ for Vercel.';
+    ? 'Click "Connect project folder" above (or run "npm start") to store PNGs & changes in project files.'
+    : 'Run "npm start" locally or deploy with GITHUB_TOKEN so edits & PNGs are visible to everyone.';
+}
+
+function setupNoticeHtml() {
+  if (syncMode !== 'github-unconfigured') return '';
+  return `<div class="adm-warn">
+    <strong>Global sync setup needed for mobile visitors:</strong><br>
+    Right now Vercel has no <code>GITHUB_TOKEN</code>, so changes only save on this device.<br>
+    To make Admin changes &amp; PNGs appear for everyone: create a GitHub Personal Access Token with <code>Contents: Read &amp; Write</code> on <code>${esc(repoInfo.repo)}</code>, add it as <code>GITHUB_TOKEN</code> in Vercel &rarr; Project Settings &rarr; Environment Variables, and redeploy.
+  </div>`;
 }
 
 function headerRightHtml() {
-  if (localProjectMode) return '<span class="sync-pill">Project linked ✓</span>';
-  if (dirHandle) return '<span class="sync-pill">Folder linked ✓</span>';
+  if (syncMode === 'github') return '<span class="sync-pill ok">Live sync ✓</span>';
+  if (syncMode === 'local') return '<span class="sync-pill ok">Project linked ✓</span>';
+  if (dirHandle) return '<span class="sync-pill ok">Folder linked ✓</span>';
+  if (syncMode === 'github-unconfigured') return '<span class="sync-pill warn">Local only</span>';
   if (typeof window.showDirectoryPicker === 'function') {
     return '<button class="clr" data-adm="connect-dir">Connect project folder</button>';
   }
@@ -128,10 +160,10 @@ function admR() {
   const st = a.scrollTop;
   const heroFallback = find(SHOP.hero) || P[0];
   const heroPreview = SHOP.heroImg
-    ? `<img src="${esc(SHOP.heroImg)}" alt="Landing image">`
+    ? imgTag(SHOP.heroImg, 'Landing image')
     : (heroFallback ? pic(heroFallback, PAL[heroFallback.c || 0][1]) : '');
   const logoPreview = SHOP.logoImg
-    ? `<img src="${esc(SHOP.logoImg)}" alt="Brand logo">`
+    ? imgTag(SHOP.logoImg, 'Brand logo')
     : DEFAULT_LOGO_SVG;
 
   a.innerHTML = `<div class="wrap"><div class="ah">
@@ -145,13 +177,18 @@ function admR() {
     </div>
     <div class="ah-right">${headerRightHtml()}</div>
   </div>
+${setupNoticeHtml()}
 <p class="hint" id="am">${defaultModeHint()}</p>
-<h4>Shop</h4>
+
+<h4>Shop &amp; Texts</h4>
 <label>Shop name<input data-s="name" value="${esc(SHOP.name)}"></label>
 <label>WhatsApp number (with country code, e.g. 919876543210)<input data-s="whatsapp" type="tel" inputmode="numeric" placeholder="919876543210" value="${esc(SHOP.whatsapp || '')}"></label>
 <label>Welcome badge (top of the first page)<input data-s="badge" value="${esc(SHOP.badge)}"></label>
 <label>Welcome line<input data-s="tag" value="${esc(SHOP.tag)}"></label>
 <label>Welcome headline<input data-s="headline" value="${esc(SHOP.headline)}"></label>
+<label>Landing button label<input data-s="cta" value="${esc(SHOP.cta || 'View menu')}"></label>
+<label>Menu page heading<input data-s="menuTitle" value="${esc(SHOP.menuTitle || 'New arrivals')}"></label>
+<label>Cart checkout note<input data-s="cartHint" value="${esc(SHOP.cartHint || '')}"></label>
 <label>Currency symbol<input data-s="cur" maxlength="3" value="${esc(SHOP.cur)}"></label>
 
 <h4>Menu page logo</h4>
@@ -189,7 +226,7 @@ ${S.cats.map((c, j) => `<div class="cat"><div class="ch"><input data-cn="${j}" v
 ${S.combos.map((c, j) => {
     const aProd = find(c.a);
     const comboPrev = c.img
-      ? `<img src="${esc(c.img)}" alt="">`
+      ? imgTag(c.img, c.n)
       : (aProd ? pic(aProd, PAL[aProd.c || 0][1]) : '');
     return `<div class="pr"><div class="pt">${comboPrev}</div><div class="pf">
 <div class="ch" style="margin-bottom:0"><input data-cb="n" data-j="${j}" value="${esc(c.n)}" placeholder="Combo name" aria-label="Combo name"><button class="del" data-adm="delcombo" data-j="${j}">Delete</button></div>
@@ -204,10 +241,14 @@ ${S.combos.map((c, j) => {
 <h4>Products</h4>
 ${P.map((p, i) => {
     const remCnt = remindersFor(p.id).length;
-    return `<div class="pr"><div class="pt">${p.img ? `<img src="${esc(p.img)}" alt="">` : art(p.k || p.t, PAL[p.c || 0][1])}</div><div class="pf">
+    return `<div class="pr"><div class="pt">${p.img ? imgTag(p.img, p.n) : art(p.k || p.t, PAL[p.c || 0][1])}</div><div class="pf">
 <input data-p="n" data-i="${i}" value="${esc(p.n)}" placeholder="Name">
 <div class="two"><input data-p="p" data-i="${i}" type="number" min="0" inputmode="decimal" value="${p.p}" placeholder="Price"><select data-p="t" data-i="${i}"><option value=""${p.t ? '' : ' selected'}>No category</option>${S.cats.map(c => `<option${c === p.t ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
 <textarea data-p="d" data-i="${i}" rows="2" placeholder="Description">${esc(p.d)}</textarea>
+<div class="two2" style="margin-bottom:0">
+  <select data-p="k" data-i="${i}" aria-label="Fallback icon style">${FALLBACK_SHAPES.map(k => `<option value="${k}"${(p.k || p.t) === k ? ' selected' : ''}>Icon: ${k}</option>`).join('')}</select>
+  <select data-p="c" data-i="${i}" aria-label="Default color">${PAL.map((col, ci) => `<option value="${ci}"${(p.c || 0) == ci ? ' selected' : ''}>Color: ${col[0]}</option>`).join('')}</select>
+</div>
 <input class="img-path" data-p="img" data-i="${i}" value="${esc(pathFieldValue(p.img))}" placeholder="${esc(pathPlaceholder(p.img, 'Image path (images/products/...)'))}" aria-label="Product image path">
 <div class="tg"><label><input type="checkbox" data-p="out" data-i="${i}"${p.out ? ' checked' : ''}> Out of stock</label><label><input type="checkbox" data-p="hide" data-i="${i}"${p.hide ? ' checked' : ''}> Hide</label>${remCnt ? `<span class="hn2">${remCnt} reminder${remCnt > 1 ? 's' : ''}</span>` : ''}</div>
 <div class="tg"><label class="btn">Photo<input type="file" accept="image/*" data-up-kind="product" data-i="${i}" hidden></label>${p.img ? `<button data-adm="rmimg" data-i="${i}">Remove photo</button>` : ''}<button class="del" data-adm="del" data-i="${i}">Delete</button></div>
@@ -240,7 +281,7 @@ async function connectProjectFolder() {
     dirHandle = picked;
     admR();
     await persistState(true);
-    if ($('#am')) $('#am').textContent = 'Connected to project folder — uploads will save directly into images/.';
+    if ($('#am')) $('#am').textContent = 'Connected to project folder — PNGs & edits save directly into project files.';
   } catch (err) {
     if (err && err.name !== 'AbortError' && m) {
       m.textContent = 'Could not connect project folder.';
@@ -338,8 +379,8 @@ document.addEventListener('click', e => {
   } else if (a === 'delrem') {
     const rid = t.dataset.rid;
     saveReminders(reminders.filter(r => r.id !== rid));
-    if (localProjectMode && adminToken) {
-      fetch(`/__local/reminders/${encodeURIComponent(rid)}`, {
+    if (syncMode === 'local' && adminToken) {
+      fetch(`/api/reminders/${encodeURIComponent(rid)}`, {
         method: 'DELETE',
         headers: { 'X-Admin-Auth': adminToken }
       }).catch(() => {});
@@ -363,7 +404,7 @@ document.addEventListener('input', e => {
   } else if (d.p) {
     const p = P[d.i];
     if (d.p === 'img' && !t.value && String(p.img || '').startsWith('data:')) return;
-    p[d.p] = d.p === 'p' ? (+t.value || 0) : (d.p === 'out' || d.p === 'hide') ? t.checked : t.value;
+    p[d.p] = (d.p === 'p' || d.p === 'c') ? (+t.value || 0) : (d.p === 'out' || d.p === 'hide') ? t.checked : t.value;
     scheduleAutoSave();
   }
 });
@@ -378,7 +419,7 @@ document.addEventListener('change', e => {
   } else if (d.p === 'out' || d.p === 'hide' || d.cb === 'hide') {
     admR();
     persistState();
-  } else if (d.p === 't' || d.p === 'img' || d.cb === 'a' || d.cb === 'b' || d.cb === 'p' || d.cb === 'img' || d.s === 'hero' || d.s === 'logoImg' || d.s === 'heroImg') {
+  } else if (d.p === 't' || d.p === 'img' || d.p === 'k' || d.p === 'c' || d.cb === 'a' || d.cb === 'b' || d.cb === 'p' || d.cb === 'img' || d.s === 'hero' || d.s === 'logoImg' || d.s === 'heroImg') {
     admR();
     persistState();
   } else if (d.upKind && t.files[0]) {
@@ -420,6 +461,17 @@ function sanitizeSlug(name) {
 }
 
 async function encodeImageFile(file, maxW, maxH, keepPng) {
+  const directTypes = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+  const directLimit = syncMode === 'github'
+    ? 2.8 * 1024 * 1024
+    : (syncMode === 'local' || dirHandle)
+      ? 5 * 1024 * 1024
+      : 700 * 1024;
+  if (directTypes[file.type] && file.size <= directLimit) {
+    const dataUrl = await blobToDataUrl(file);
+    return { blob: file, dataUrl, ext: directTypes[file.type] };
+  }
+
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, maxW / bmp.width, maxH / bmp.height);
   const w = Math.max(1, Math.round(bmp.width * scale));
@@ -434,7 +486,7 @@ async function encodeImageFile(file, maxW, maxH, keepPng) {
 
   const usePng = keepPng || file.type === 'image/png';
   const mime = usePng ? 'image/png' : 'image/webp';
-  let blob = await new Promise(res => canvas.toBlob(res, mime, 0.88));
+  let blob = await new Promise(res => canvas.toBlob(res, mime, 0.9));
   if (!blob) blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
   const dataUrl = await blobToDataUrl(blob);
   const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/jpeg' ? 'jpg' : 'webp';
@@ -458,7 +510,7 @@ async function writeBlobToDirectory(folder, baseName, ext, blob) {
 }
 
 async function uploadToServer(folder, name, dataUrl) {
-  const res = await fetch('/__local/upload', {
+  const res = await fetch('/api/upload', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -466,19 +518,19 @@ async function uploadToServer(folder, name, dataUrl) {
     },
     body: JSON.stringify({ folder, name, dataUrl })
   });
-  if (!res.ok) throw new Error('upload_failed');
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) throw new Error(data.error || 'upload_failed');
   return data.path;
 }
 
 async function uploadImage(kind, idx, file) {
   const m = $('#am');
   try {
-    if (m) m.textContent = 'Saving image…';
+    if (m) m.textContent = syncMode === 'github' ? 'Uploading image to GitHub…' : 'Saving image…';
     let folder = 'products';
     let name = 'item';
-    let maxW = 800;
-    let maxH = 800;
+    let maxW = 1000;
+    let maxH = 1000;
     let keepPng = false;
 
     if (kind === 'logo') {
@@ -490,8 +542,8 @@ async function uploadImage(kind, idx, file) {
     } else if (kind === 'hero') {
       folder = 'landing';
       name = 'hero';
-      maxW = 1000;
-      maxH = 1000;
+      maxW = 1200;
+      maxH = 1200;
     } else if (kind === 'combo') {
       const c = S.combos[idx];
       folder = 'combos';
@@ -504,7 +556,7 @@ async function uploadImage(kind, idx, file) {
 
     const encoded = await encodeImageFile(file, maxW, maxH, keepPng);
     let storedValue = encoded.dataUrl;
-    if (localProjectMode) {
+    if (syncMode === 'local' || syncMode === 'github') {
       storedValue = await uploadToServer(folder, name, encoded.dataUrl);
     } else if (dirHandle) {
       storedValue = await writeBlobToDirectory(folder, name, encoded.ext, encoded.blob);
@@ -518,22 +570,28 @@ async function uploadImage(kind, idx, file) {
     admR();
     await persistState(true);
     if ($('#am')) {
-      $('#am').textContent = isProjectLinked()
-        ? `Saved ${storedValue.split('?')[0]} into project files ✓`
-        : 'Image saved in browser. Connect project folder (or run "npm start") to store it inside images/ for Vercel.';
+      $('#am').textContent = isCloudOrProjectLinked()
+        ? `Uploaded ${storedValue.split('?')[0]} — visible to everyone ✓`
+        : 'Saved on this browser only. Add GITHUB_TOKEN in Vercel (or run "npm start") so everyone sees it.';
     }
   } catch (err) {
-    if ($('#am')) $('#am').textContent = 'Image upload failed.';
+    if ($('#am')) $('#am').textContent = 'Upload failed: ' + (err && err.message ? err.message : 'try a smaller image.');
   }
 }
 
 function scheduleAutoSave() {
   clearTimeout(autoSaveTimer);
-  autoSaveTimer = setTimeout(() => { persistState(); }, 350);
+  const delay = syncMode === 'github' ? 850 : 350;
+  autoSaveTimer = setTimeout(() => { persistState(); }, delay);
 }
 
 async function writeStateToDirectory() {
   const dataDir = await dirHandle.getDirectoryHandle('data', { create: true });
+  const stateJsonHandle = await dataDir.getFileHandle('state.json', { create: true });
+  const wJson = await stateJsonHandle.createWritable();
+  await wJson.write(JSON.stringify(S, null, 2) + '\n');
+  await wJson.close();
+
   const fh = await dataDir.getFileHandle('default-state.js', { create: true });
   const writable = await fh.createWritable();
   const content =
@@ -543,8 +601,7 @@ async function writeStateToDirectory() {
   await writable.close();
 }
 
-async function persistState(quiet) {
-  const m = $('#am');
+function persistState(quiet) {
   S._updatedAt = Date.now();
   try {
     localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(S));
@@ -553,30 +610,44 @@ async function persistState(quiet) {
   heroInit();
   refresh();
 
-  if (localProjectMode) {
-    try {
-      const res = await fetch('/__local/save', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Admin-Auth': adminToken
-        },
-        body: JSON.stringify({ ...S, _pal: PAL })
-      });
-      if (res.ok && m && !quiet) m.textContent = 'Saved to project files ✓';
-    } catch (err) {}
-    return;
-  }
-
-  if (dirHandle) {
-    try {
-      await writeStateToDirectory();
-      if (m && !quiet) m.textContent = 'Saved to project files ✓';
-    } catch (err) {
-      if (m) m.textContent = 'Could not write to connected folder.';
+  saveQueue = saveQueue.then(async () => {
+    const m = $('#am');
+    if (syncMode === 'local' || syncMode === 'github') {
+      try {
+        const res = await fetch('/api/state', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Admin-Auth': adminToken
+          },
+          body: JSON.stringify({ ...S, _pal: PAL })
+        });
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          if (m) m.textContent = 'Sync failed: ' + (d.error || res.status);
+          return;
+        }
+        if (m && !quiet) {
+          m.textContent = syncMode === 'github' ? 'Synced to GitHub for everyone ✓' : 'Saved to project files ✓';
+        }
+      } catch (err) {
+        if (m) m.textContent = 'Network error while syncing.';
+      }
+      return;
     }
-    return;
-  }
 
-  if (m && !quiet) m.textContent = 'Saved in browser ✓';
+    if (dirHandle) {
+      try {
+        await writeStateToDirectory();
+        if (m && !quiet) m.textContent = 'Saved to project files ✓';
+      } catch (err) {
+        if (m) m.textContent = 'Could not write to connected folder.';
+      }
+      return;
+    }
+
+    if (m && !quiet) m.textContent = 'Saved on this browser only.';
+  });
+
+  return saveQueue;
 }

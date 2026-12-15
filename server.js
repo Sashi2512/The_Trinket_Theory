@@ -10,6 +10,8 @@ const MAX_BODY_BYTES = 12 * 1024 * 1024;
 const ADMIN_HASH = 'bd34da86dbe586ca8e9a46136ef7319c59ebeb7fb8fca5fac030c4da463aecd5';
 const ALLOWED_FOLDERS = new Set(['brand', 'landing', 'products', 'combos']);
 const REMINDERS_FILE = path.join(ROOT, 'data', 'reminders.json');
+const STATE_JSON_FILE = path.join(ROOT, 'data', 'state.json');
+const DEFAULT_STATE_JS_FILE = path.join(ROOT, 'data', 'default-state.js');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -95,6 +97,16 @@ function writeReminders(list) {
   fs.writeFileSync(REMINDERS_FILE, JSON.stringify(list, null, 2), 'utf8');
 }
 
+function handleGetState(res) {
+  try {
+    if (!fs.existsSync(STATE_JSON_FILE)) return sendJson(res, 200, { ok: false, configured: true });
+    const state = JSON.parse(fs.readFileSync(STATE_JSON_FILE, 'utf8'));
+    return sendJson(res, 200, { ok: true, configured: true, state });
+  } catch (err) {
+    return sendJson(res, 500, { ok: false, error: err.message });
+  }
+}
+
 async function handleUpload(req, res) {
   if (!isAuthorized(req)) return sendJson(res, 401, { error: 'Unauthorized' });
   const body = await readJsonBody(req);
@@ -134,11 +146,32 @@ async function handleSaveState(req, res) {
   const cleanState = { ...state };
   delete cleanState._pal;
 
+  fs.writeFileSync(STATE_JSON_FILE, JSON.stringify(cleanState, null, 2) + '\n', 'utf8');
   const content =
     'window.STALL_BASE_STATE = ' + JSON.stringify(cleanState, null, 2) + ';\n\n' +
     'window.STALL_PAL = ' + JSON.stringify(pal, null, 2) + ';\n';
-  fs.writeFileSync(path.join(ROOT, 'data', 'default-state.js'), content, 'utf8');
+  fs.writeFileSync(DEFAULT_STATE_JS_FILE, content, 'utf8');
   return sendJson(res, 200, { ok: true });
+}
+
+function handleGetImg(reqUrl, res) {
+  const rawPath = String(reqUrl.searchParams.get('p') || '');
+  const match = rawPath.match(/^images\/(brand|landing|products|combos)\/([a-z0-9-_]+)\.(png|jpg|jpeg|webp)$/i);
+  if (!match) {
+    res.writeHead(400);
+    return res.end('Invalid image path');
+  }
+  const filePath = path.join(ROOT, rawPath);
+  if (!fs.existsSync(filePath)) {
+    res.writeHead(404);
+    return res.end('Not found');
+  }
+  const ext = path.extname(filePath).toLowerCase();
+  res.writeHead(200, {
+    'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+    'Cache-Control': 'no-store'
+  });
+  fs.createReadStream(filePath).pipe(res);
 }
 
 async function handleAddReminder(req, res) {
@@ -203,28 +236,36 @@ function serveStatic(req, res, urlPath) {
 
 const server = http.createServer(async (req, res) => {
   const reqUrl = new URL(req.url, `http://${HOST}:${PORT}`);
+  const p = reqUrl.pathname;
   try {
-    if (req.method === 'GET' && reqUrl.pathname === '/__local/status') {
-      return sendJson(res, 200, { ok: true, mode: 'local-project' });
+    if (req.method === 'GET' && (p === '/api/status' || p === '/__local/status')) {
+      return sendJson(res, 200, { ok: true, mode: 'local', configured: true });
     }
-    if (req.method === 'POST' && reqUrl.pathname === '/__local/upload') {
-      return await handleUpload(req, res);
+    if (req.method === 'GET' && p === '/api/state') {
+      return handleGetState(res);
     }
-    if (req.method === 'POST' && reqUrl.pathname === '/__local/save') {
+    if (req.method === 'POST' && (p === '/api/state' || p === '/__local/save')) {
       return await handleSaveState(req, res);
     }
-    if (req.method === 'GET' && reqUrl.pathname === '/__local/reminders') {
+    if (req.method === 'POST' && (p === '/api/upload' || p === '/__local/upload')) {
+      return await handleUpload(req, res);
+    }
+    if (req.method === 'GET' && p === '/api/img') {
+      return handleGetImg(reqUrl, res);
+    }
+    if (req.method === 'GET' && (p === '/api/reminders' || p === '/__local/reminders')) {
       return handleGetReminders(req, res);
     }
-    if (req.method === 'POST' && reqUrl.pathname === '/__local/reminders') {
+    if (req.method === 'POST' && (p === '/api/reminders' || p === '/__local/reminders')) {
       return await handleAddReminder(req, res);
     }
-    if (req.method === 'DELETE' && reqUrl.pathname.startsWith('/__local/reminders/')) {
-      const id = decodeURIComponent(reqUrl.pathname.slice('/__local/reminders/'.length));
+    if (req.method === 'DELETE' && (p.startsWith('/api/reminders/') || p.startsWith('/__local/reminders/'))) {
+      const prefix = p.startsWith('/api/reminders/') ? '/api/reminders/' : '/__local/reminders/';
+      const id = decodeURIComponent(p.slice(prefix.length));
       return handleDeleteReminder(req, res, id);
     }
     if (req.method === 'GET' || req.method === 'HEAD') {
-      return serveStatic(req, res, reqUrl.pathname);
+      return serveStatic(req, res, p);
     }
     res.writeHead(405);
     res.end('Method not allowed');

@@ -4,24 +4,30 @@ const LOCAL_STATE_KEY = 'stallstate_v2';
 const THEME_KEY = 'stalltheme_v2';
 const REMINDERS_KEY = 'stallreminders_v1';
 
+function mergeDefaults(parsed) {
+  return {
+    ...BASE_STATE,
+    ...parsed,
+    shop: { ...BASE_STATE.shop, ...(parsed.shop || {}) },
+    cats: Array.isArray(parsed.cats) ? parsed.cats : [...BASE_STATE.cats],
+    products: Array.isArray(parsed.products) ? parsed.products : [...BASE_STATE.products],
+    combos: Array.isArray(parsed.combos) ? parsed.combos : [...(BASE_STATE.combos || [])]
+  };
+}
+
 function loadPersistedState() {
   try {
     const raw = localStorage.getItem(LOCAL_STATE_KEY);
-    if (!raw) return BASE_STATE;
+    if (!raw) return mergeDefaults(BASE_STATE);
     const parsed = JSON.parse(raw);
     if (BASE_STATE._updatedAt && (!parsed._updatedAt || BASE_STATE._updatedAt > parsed._updatedAt)) {
-      return BASE_STATE;
+      return mergeDefaults(BASE_STATE);
     }
     if (parsed && parsed.shop && Array.isArray(parsed.cats) && Array.isArray(parsed.products)) {
-      return {
-        ...BASE_STATE,
-        ...parsed,
-        shop: { ...BASE_STATE.shop, ...parsed.shop },
-        combos: Array.isArray(parsed.combos) ? parsed.combos : BASE_STATE.combos || []
-      };
+      return mergeDefaults(parsed);
     }
   } catch (e) {}
-  return BASE_STATE;
+  return mergeDefaults(BASE_STATE);
 }
 
 const S = loadPersistedState();
@@ -29,8 +35,32 @@ const SHOP = S.shop;
 if (SHOP.whatsapp === undefined) SHOP.whatsapp = '919876543210';
 if (SHOP.heroImg === undefined) SHOP.heroImg = '';
 if (SHOP.logoImg === undefined) SHOP.logoImg = '';
+if (SHOP.cta === undefined) SHOP.cta = 'View menu';
+if (SHOP.menuTitle === undefined) SHOP.menuTitle = 'New arrivals';
+if (SHOP.cartHint === undefined) SHOP.cartHint = 'Send on WhatsApp, copy your order, or show this screen at the counter.';
 const P = S.products;
 if (!S.combos) S.combos = [];
+
+window.imgFallback = function (img) {
+  if (!img || img.dataset.fbDone) return;
+  const raw = img.getAttribute('src') || '';
+  if (!raw.startsWith('images/')) return;
+  img.dataset.fbDone = '1';
+  const parts = raw.split('?');
+  img.src = '/api/img?p=' + encodeURIComponent(parts[0]) + (parts[1] ? '&' + parts[1] : '');
+};
+
+function applyStateObject(next) {
+  const merged = mergeDefaults(next);
+  Object.keys(SHOP).forEach(k => delete SHOP[k]);
+  Object.assign(SHOP, merged.shop);
+  S.cats.splice(0, S.cats.length, ...merged.cats);
+  P.splice(0, P.length, ...merged.products);
+  S.combos.splice(0, S.combos.length, ...merged.combos);
+  if (merged._updatedAt) S._updatedAt = merged._updatedAt;
+  else delete S._updatedAt;
+  try { localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(S)); } catch (e) {}
+}
 
 const PAL = window.STALL_PAL || [
   ['Coral', '#e8668a'],
@@ -128,7 +158,7 @@ function addLocalReminder(product, rawPhone) {
   }
   saveReminders(reminders);
   try {
-    fetch('/__local/reminders', {
+    fetch('/api/reminders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ productId: product.id, productName: product.n, phone })

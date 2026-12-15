@@ -18,7 +18,7 @@ function offer(pid) {
   try { sessionStorage.setItem('stallseen', JSON.stringify([...sn, c.id])); } catch (e) {}
   const a = find(c.a), b = find(c.b), pr = cprice(c), sv = csum(c) - pr, n = $('#note');
   n.innerHTML = `<button class="nmain" data-copen="${c.id}">
-    <span class="nth">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.n)}">` : pic(a, PAL[a.c || 0][1])}</span>
+    <span class="nth">${c.img ? imgTag(c.img, c.n) : pic(a, PAL[a.c || 0][1])}</span>
     <span class="ntx">
       <span class="nbadge">Combo Offer</span>
       <b>Go with the ${esc(c.n)}?</b>
@@ -69,8 +69,10 @@ function addCur() {
 
 function drawCombo() {
   const c = cmb(openCombo), a = find(c.a), b = find(c.b), s = csum(c), pr = cprice(c), sv = s - pr, ok = cok(c);
-  $('#iart').innerHTML = c.img
-    ? `<img src="${esc(c.img)}" alt="${esc(c.n)}">`
+  const iart = $('#iart');
+  iart.classList.toggle('has-img', !!c.img);
+  iart.innerHTML = c.img
+    ? imgTag(c.img, c.n)
     : `<div class="duo">${[a, b].map(p => `<div>${pic(p, PAL[p.c || 0][1])}</div>`).join('')}</div>`;
   $('#sw').style.display = 'none';
   $('#iname').textContent = c.n;
@@ -87,14 +89,14 @@ function drawCombo() {
 
 function comboLine(k) {
   const c = cmb(k.slice(1)), a = find(c.a), b = find(c.b);
-  const thumb = c.img ? `<img src="${esc(c.img)}" alt="${esc(c.n)}">` : pic(a, PAL[a.c || 0][1]);
+  const thumb = c.img ? imgTag(c.img, c.n) : pic(a, PAL[a.c || 0][1]);
   return `<div class="ln"><div class="th">${thumb}</div><div><b>${esc(c.n)}</b><small>${esc(a.n)} + ${esc(b.n)} · ${cur(cprice(c))}</small></div><div class="st"><button data-dec="${k}" aria-label="Remove one">−</button><span>${cart[k]}</span><button data-inc="${k}" aria-label="Add one">+</button></div></div>`;
 }
 
 const comboCards = () => S.combos.filter(cok).map((c, i) => {
   const a = find(c.a), b = find(c.b), q = cart['c' + c.id] || 0;
   const media = c.img
-    ? `<div class="im"><img src="${esc(c.img)}" alt="${esc(c.n)}"></div>`
+    ? `<div class="im">${imgTag(c.img, c.n)}</div>`
     : `<div class="im duo">${[a, b].map(p => `<div>${pic(p, PAL[p.c || 0][1])}</div>`).join('')}</div>`;
   return `<div class="card combo" style="--n:${i}" data-copen="${c.id}">${media}<div class="row"><div><b>${esc(c.n)}</b><small>${esc(a.n)} + ${esc(b.n)} · ${cur(cprice(c))}</small></div><button class="add" data-addc="${c.id}" aria-label="Add ${esc(c.n)} to cart">${PLUS}${q ? `<i>${q}</i>` : ''}</button></div></div>`;
 }).join('') || '<p class="empty" style="grid-column:1/-1">No combos right now.</p>';
@@ -185,7 +187,9 @@ function drawItem() {
   }
   $('#iinc').innerHTML = '';
   const p = find(openId);
-  $('#iart').innerHTML = pic(p, PAL[ci][1]);
+  const iart = $('#iart');
+  iart.classList.toggle('has-img', !!p.img);
+  iart.innerHTML = pic(p, PAL[ci][1]);
   const hideSw = !!p.img || p.k === 'DietCoke';
   $('#sw').style.display = hideSw ? 'none' : 'flex';
   $('#sw').innerHTML = PAL.map((c, i) => `<button class="sw${i === ci ? ' on' : ''}" data-ci="${i}" aria-label="${c[0]}"><span style="border-color:${c[1]}"></span></button>`).join('');
@@ -416,16 +420,49 @@ function heroInit() {
   $('#tag').textContent = '· ' + SHOP.tag + ' ·';
   $('#head').textContent = SHOP.headline;
   $('#shop').textContent = SHOP.name;
+  const ctaBtn = $('#cta-btn');
+  if (ctaBtn) ctaBtn.textContent = SHOP.cta || 'View menu';
+  const menuTitle = $('#menu-title');
+  if (menuTitle) {
+    const words = String(SHOP.menuTitle || 'New arrivals').trim().split(/\s+/);
+    menuTitle.innerHTML = words.length > 1
+      ? `${esc(words[0])}<br>${esc(words.slice(1).join(' '))}`
+      : esc(words[0] || '');
+  }
+  const shHint = $('#sh-hint');
+  if (shHint && SHOP.cartHint) shHint.textContent = SHOP.cartHint;
   const h = find(SHOP.hero) || P[0];
-  $('#a1').innerHTML = SHOP.heroImg
-    ? `<img src="${esc(SHOP.heroImg)}" alt="${esc(SHOP.name)}">`
+  const hasHeroImg = !!(SHOP.heroImg || (h && h.img));
+  const a1 = $('#a1');
+  a1.classList.toggle('has-img', hasHeroImg);
+  $('#v-home').classList.toggle('has-hero-img', hasHeroImg);
+  a1.innerHTML = SHOP.heroImg
+    ? imgTag(SHOP.heroImg, SHOP.name)
     : (h ? pic(h, PAL[h.c || 0][1]) : '');
   const logoEl = $('#brand-logo');
   if (logoEl) {
     logoEl.innerHTML = SHOP.logoImg
-      ? `<img src="${esc(SHOP.logoImg)}" alt="${esc(SHOP.name)} logo">`
+      ? imgTag(SHOP.logoImg, `${SHOP.name} logo`)
       : DEFAULT_LOGO_SVG;
   }
+}
+
+async function syncRemoteState(ignoreAdminGate) {
+  try {
+    const res = await fetch('/api/state', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !data.ok || !data.state) return;
+    if (!ignoreAdminGate && $('#adm')) return;
+    const remoteTs = Number(data.state._updatedAt || 0);
+    const localTs = Number(S._updatedAt || 0);
+    if (remoteTs >= localTs || !localTs) {
+      applyStateObject(data.state);
+      heroInit();
+      refresh();
+      if (here === 'item') drawItem();
+    }
+  } catch (err) {}
 }
 
 heroInit();
@@ -442,3 +479,4 @@ try {
   }
 } catch (e) {}
 refresh();
+syncRemoteState();

@@ -22,6 +22,18 @@
   animation: rise .7s .08s cubic-bezier(.22, 1, .36, 1) both;
 }
 
+#v-home.has-hero-img::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44%;
+  background: linear-gradient(to top, rgba(243, 194, 179, .92) 0%, rgba(243, 194, 179, .55) 55%, rgba(243, 194, 179, 0) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
 .art {
   position: absolute;
   left: 0;
@@ -36,10 +48,28 @@
   animation: heroIn .9s cubic-bezier(.22, 1, .36, 1) both;
 }
 
-.art svg, .art img {
+.art.has-img {
+  position: absolute;
+  inset: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.art svg {
   width: 100%;
   height: auto;
   filter: drop-shadow(0 24px 32px rgba(110, 35, 45, .22));
+}
+
+.art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
 }
 
 .hero-t {
@@ -244,17 +274,34 @@
 .card small { color: #8c6663; }
 
 .im {
-  aspect-ratio: 900/698;
-  margin: -2px -6px 0;
+  position: relative;
+  aspect-ratio: 1 / 1;
+  width: calc(100% + 24px);
+  margin: -12px -12px 4px;
+  border-radius: 22px 22px 0 0;
   display: grid;
   place-items: center;
   overflow: hidden;
 }
 
-.im svg, .im img {
-  width: 86%;
-  height: 86%;
+.im svg {
+  width: 78%;
+  height: 78%;
   object-fit: contain;
+}
+
+.im img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.card.combo .im:not(.duo) {
+  aspect-ratio: 4 / 3;
 }
 
 .row {
@@ -431,10 +478,10 @@
   overflow: hidden;
   display: grid;
   place-items: center;
-  padding: 4px;
 }
 
-.nth svg, .nth img { width: 100%; height: 100%; object-fit: contain; }
+.nth svg { width: 84%; height: 84%; object-fit: contain; }
+.nth img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ntx { min-width: 0; flex: 1; }
 
 .nbadge {
@@ -478,23 +525,57 @@
 }
 
 /* Item Detail View (#v-item) */
-#v-item { background: var(--head); display: flex; flex-direction: column; }
-.bar2 { display: flex; justify-content: space-between; padding: 16px 18px; }
+#v-item { position: relative; background: var(--head); display: flex; flex-direction: column; }
+.bar2 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 18px;
+  pointer-events: none;
+}
+.bar2 button { pointer-events: auto; }
 
 #iart {
-  flex: 1;
+  flex: 1 0 auto;
   display: grid;
   place-items: center;
-  min-height: 190px;
-  padding: 8px 20px;
+  min-height: 260px;
+  padding: 68px 20px 18px;
 }
 
-#iart svg, #iart img {
-  width: 62%;
-  max-width: 280px;
-  max-height: 240px;
+#iart svg {
+  width: 68%;
+  max-width: 300px;
+  max-height: 260px;
   object-fit: contain;
   filter: drop-shadow(0 20px 24px rgba(120, 30, 20, .24));
+  animation: itemIn .45s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+#iart.has-img {
+  position: relative;
+  padding: 0;
+  width: 100%;
+  flex: 1 0 min(58vh, 480px);
+  min-height: min(58vh, 480px);
+  margin-bottom: -30px;
+  overflow: hidden;
+}
+
+#iart.has-img img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+  display: block;
   animation: itemIn .45s cubic-bezier(.22, 1, .36, 1) both;
 }
 
@@ -527,6 +608,8 @@
 }
 
 .dpanel {
+  position: relative;
+  z-index: 3;
   background: var(--bg);
   border-radius: 42px 42px 0 0;
   padding: 26px 24px calc(28px + env(safe-area-inset-bottom, 0px));
@@ -664,7 +747,7 @@
 
 /* Combos display inside menu & item */
 .card.combo { grid-column: 1 / -1; }
-.im.duo { display: flex; aspect-ratio: auto; padding: 6px 0; }
+.im.duo { display: flex; aspect-ratio: auto; width: 100%; margin: 0; border-radius: 0; padding: 6px 0; }
 .im.duo > div { flex: 1; height: 112px; display: grid; place-items: center; }
 .im.duo > div + div { margin-left: -8%; }
 #iart .duo { display: flex; width: 100%; max-width: 440px; justify-content: center; }
@@ -741,14 +824,14 @@
 .th {
   background: #f3c2b3;
   border-radius: 14px;
-  padding: 4px;
   height: 54px;
   display: grid;
   place-items: center;
   overflow: hidden;
 }
 
-.th svg, .th img { width: 90%; height: 90%; object-fit: contain; }
+.th svg { width: 84%; height: 84%; object-fit: contain; }
+.th img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 .st {
   display: flex;

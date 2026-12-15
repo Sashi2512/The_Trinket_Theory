@@ -93,4 +93,5 @@ function art(t, h) {
   </svg>`;
 }
 
-const pic = (p, h) => p.img ? `<img src="${esc(p.img)}" alt="${esc(p.n)}">` : art(p.k || p.t, h);
+const imgTag = (src, alt) => `<img src="${esc(src)}" alt="${esc(alt || '')}" onerror="window.imgFallback&&window.imgFallback(this)">`;
+const pic = (p, h) => p.img ? imgTag(p.img, p.n) : art(p.k || p.t, h);

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>My Stall Menu</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles/tokens.css">
-  <link rel="stylesheet" href="styles/views.css">
-  <link rel="stylesheet" href="styles/admin.css">
+  <link rel="stylesheet" href="styles/tokens.css?v=3">
+  <link rel="stylesheet" href="styles/views.css?v=3">
+  <link rel="stylesheet" href="styles/admin.css?v=3">
 </head>
 <body>
   <div id="app">
@@ -25,7 +25,7 @@
             </svg>
           </button>
         </div>
-        <button class="cta" data-go="menu">View menu</button>
+        <button class="cta" id="cta-btn" data-go="menu">View menu</button>
       </div>
     </section>
 
@@ -44,7 +44,7 @@
         <button class="round" id="theme-btn" data-go="theme" aria-label="Toggle light and dark theme" title="Switch theme"></button>
       </div>
       <div class="panel">
-        <h2>New<br>arrivals</h2>
+        <h2 id="menu-title">New<br>arrivals</h2>
         <div id="chips"></div>
         <div id="grid"></div>
       </div>
@@ -131,10 +131,10 @@
     </div>
   </div>
 
-  <script defer src="data/default-state.js"></script>
-  <script defer src="scripts/artwork.js"></script>
-  <script defer src="scripts/state.js"></script>
-  <script defer src="scripts/ui.js"></script>
-  <script defer src="scripts/admin.js"></script>
+  <script defer src="data/default-state.js?v=3"></script>
+  <script defer src="scripts/artwork.js?v=3"></script>
+  <script defer src="scripts/state.js?v=3"></script>
+  <script defer src="scripts/ui.js?v=3"></script>
+  <script defer src="scripts/admin.js?v=3"></script>
 </body>
 </html>

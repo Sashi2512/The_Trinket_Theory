@@ -52,51 +52,6 @@
       "img": "images/products/product-2-sipper-tumbler.png?v=1797371349363"
     },
     {
-      "id": 3,
-      "n": "Bouncy Ball",
-      "t": "Straws",
-      "p": 49,
-      "c": 1,
-      "d": "A bright rubber ball that bounces high. Great for kids and pets.",
-      "k": "Balls"
-    },
-    {
-      "id": 4,
-      "n": "Stress Ball",
-      "t": "Straws",
-      "p": 79,
-      "c": 3,
-      "d": "Soft squishy ball that keeps its shape. Perfect for desk and travel.",
-      "k": "Balls"
-    },
-    {
-      "id": 5,
-      "n": "Hair Claw Clip",
-      "t": "Crochet",
-      "p": 129,
-      "c": 0,
-      "d": "A strong grip claw clip that holds thick hair all day without slipping.",
-      "k": "Clips"
-    },
-    {
-      "id": 6,
-      "n": "Snap Clips",
-      "t": "Crochet",
-      "p": 79,
-      "c": 1,
-      "d": "Smooth snap clips that sit flat and stay put. Easy to wear every day.",
-      "k": "Clips"
-    },
-    {
-      "id": 7,
-      "n": "Mini Tumbler",
-      "t": "Tumblers",
-      "p": 199,
-      "c": 3,
-      "d": "Small size for a quick cup of tea or coffee on the go.",
-      "k": "Tumblers"
-    },
-    {
       "id": 8,
       "n": "Jelly Ball",
       "t": "Straws",
@@ -143,5 +98,5 @@
       "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
     }
   ],
-  "_updatedAt": 1797376202261
+  "_updatedAt": 1797376270663
 }

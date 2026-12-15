@@ -9,7 +9,7 @@
     "cur": "₹",
     "hero": 9,
     "heroImg": "images/landing/hero.png?v=1797367243254",
-    "logoImg": "images/brand/logo.jpg?v=1797376041637",
+    "logoImg": "images/brand/logo.png?v=1797367685882",
     "badge": "SRUJAN 2026",
     "whatsapp": "917798180182"
   },
@@ -52,6 +52,72 @@
       "img": "images/products/product-2-sipper-tumbler.png?v=1797371349363"
     },
     {
+      "id": 3,
+      "n": "Bouncy Ball",
+      "t": "Straws",
+      "p": 49,
+      "c": 1,
+      "d": "A bright rubber ball that bounces high. Great for kids and pets.",
+      "k": "Balls",
+      "img": "images/products/product-3-bouncy-ball.png?v=1797374014761",
+      "shades": [
+        {
+          "id": "q49l0",
+          "name": "Daisy",
+          "color": "#ffffff",
+          "img": "images/products/product-3-shade-q49l0.png?v=1797375127523"
+        },
+        {
+          "id": "qf8d1",
+          "name": "Strawberry",
+          "color": "#ff0088",
+          "img": "images/products/product-3-shade-qf8d1.png?v=1797375129082"
+        },
+        {
+          "id": "r0pd2",
+          "name": "Sunflower",
+          "color": "#e6de00",
+          "img": "images/products/product-3-shade-r0pd2.png?v=1797375190693"
+        },
+        {
+          "id": "rk5v3",
+          "name": "Watermelon",
+          "color": "#ff0000",
+          "img": "images/products/product-3-shade-rk5v3.png?v=1797375192887"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "n": "Hair Claw Clip",
+      "t": "Crochet",
+      "p": 129,
+      "c": 0,
+      "d": "A strong grip claw clip that holds thick hair all day without slipping.",
+      "k": "Clips",
+      "img": "images/products/product-5-hair-claw-clip.png?v=1797374244818"
+    },
+    {
+      "id": 6,
+      "n": "Snap Clips",
+      "t": "Crochet",
+      "p": 79,
+      "c": 1,
+      "d": "Smooth snap clips that sit flat and stay put. Easy to wear every day.",
+      "k": "Clips",
+      "img": "images/products/product-6-snap-clips.png?v=1797374033337"
+    },
+    {
+      "id": 7,
+      "n": "Mini Tumbler",
+      "t": "Tumblers",
+      "p": 199,
+      "c": 3,
+      "d": "Small size for a quick cup of tea or coffee on the go.",
+      "k": "Tumblers",
+      "img": "images/products/product-7-mini-tumbler.png?v=1797374246559"
+    },
+    {
       "id": 8,
       "n": "Jelly Ball",
       "t": "Straws",
@@ -59,33 +125,7 @@
       "c": 2,
       "d": "Glossy see-through look and a super bouncy feel.",
       "k": "Balls",
-      "shades": [
-        {
-          "id": "bnwf0",
-          "name": "Shade 1",
-          "color": "#e8668a",
-          "img": "images/products/product-8-shade-bnwf0.png?v=1797376339201"
-        },
-        {
-          "id": "bv431",
-          "name": "Shade 2",
-          "color": "#7fcf95",
-          "img": "images/products/product-8-shade-bv431.png?v=1797376124967"
-        },
-        {
-          "id": "c0l12",
-          "name": "Shade 3",
-          "color": "#8dbfe8",
-          "img": "images/products/product-8-shade-c0l12.png?v=1797376129791"
-        },
-        {
-          "id": "c4nt3",
-          "name": "Shade 4",
-          "color": "#243b6e",
-          "img": "images/products/product-8-shade-c4nt3.png?v=1797376344848"
-        }
-      ],
-      "img": "images/products/product-8-jelly-ball.png?v=1797376107314"
+      "img": "images/products/product-8-jelly-ball.png?v=1797374249939"
     },
     {
       "id": 10,
@@ -96,7 +136,99 @@
       "c": 0,
       "d": "",
       "shades": [],
-      "img": "images/products/product-10-new-item.png?v=1797376492233"
+      "img": "images/products/product-10-new-item.png?v=1797374556011"
+    },
+    {
+      "id": 11,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": [],
+      "img": "images/products/product-11-new-item.png?v=1797374602994"
+    },
+    {
+      "id": 12,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": [
+        {
+          "id": "gsh90",
+          "name": "Marine Blue",
+          "color": "#00b3ff",
+          "img": "images/products/product-12-shade-gsh90.png?v=1797374715675"
+        },
+        {
+          "id": "himb1",
+          "name": "Emerald Green",
+          "color": "#00bd35",
+          "img": "images/products/product-12-shade-himb1.png?v=1797374722912"
+        },
+        {
+          "id": "ioj32",
+          "name": "Pearl White",
+          "color": "#ffffff",
+          "img": "images/products/product-12-shade-ioj32.png?v=1797374846322"
+        },
+        {
+          "id": "j3zj3",
+          "name": "Rubby Red",
+          "color": "#ff0000",
+          "img": "images/products/product-12-shade-j3zj3.png?v=1797374844408"
+        },
+        {
+          "id": "jyxe4",
+          "name": "Galaxy Purple",
+          "color": "#c31fff",
+          "img": "images/products/product-12-shade-jyxe4.png?v=1797374849450"
+        },
+        {
+          "id": "l5w15",
+          "name": "Diamond Pink",
+          "color": "#ff29c6",
+          "img": "images/products/product-12-shade-l5w15.png?v=1797374883248"
+        }
+      ],
+      "img": "images/products/product-12-new-item.png?v=1797374651165"
+    },
+    {
+      "id": 13,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": [],
+      "img": "images/products/product-13-new-item.png?v=1797375066236"
+    },
+    {
+      "id": 14,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": [],
+      "img": "images/products/product-14-new-item.png?v=1797376771185"
+    },
+    {
+      "id": 15,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": [],
+      "img": "images/products/product-15-new-item.png?v=1797376787293"
     }
   ],
   "combos": [
@@ -109,5 +241,5 @@
       "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
     }
   ],
-  "_updatedAt": 1797376496828
+  "_updatedAt": 1797376793680
 }

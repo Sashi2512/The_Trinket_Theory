@@ -1,13 +1,14 @@
 /* ---- Admin Panel (tap shop name 5 times within 3s) ---- */
 const HASH = 'bd34da86dbe586ca8e9a46136ef7319c59ebeb7fb8fca5fac030c4da463aecd5';
 const FALLBACK_SHAPES = ['Bowl', 'DietCoke', 'Tumblers', 'Balls', 'Clips'];
+const SHADE_DEFAULTS = ['#e8668a', '#7fcf95', '#8dbfe8', '#243b6e', '#d4a373', '#b5838d'];
 
 let tp = [], bad = 0, lock = 0;
 let adminToken = '';
 let syncMode = 'browser'; // 'local' | 'github' | 'github-unconfigured' | 'browser'
-let repoInfo = { repo: 'Sashi2512/The_Trinket_Theory', branch: 'main' };
+let statusInfo = { repo: 'Sashi2512/The_Trinket_Theory', branch: 'main', reason: null, detail: null };
 let dirHandle = null;
-let autoSaveTimer = 0;
+let adminSnapshot = null;
 let saveQueue = Promise.resolve();
 
 $('#shop').addEventListener('click', e => {
@@ -34,9 +35,11 @@ async function detectSyncBackend() {
     if (!data || !data.ok) return { mode: 'browser' };
     if (data.mode === 'local') return { mode: 'local' };
     if (data.mode === 'github') {
-      repoInfo = {
-        repo: data.repo || repoInfo.repo,
-        branch: data.branch || repoInfo.branch
+      statusInfo = {
+        repo: data.repo || statusInfo.repo,
+        branch: data.branch || statusInfo.branch,
+        reason: data.reason || null,
+        detail: data.detail || null
       };
       return { mode: data.configured ? 'github' : 'github-unconfigured' };
     }
@@ -91,6 +94,7 @@ async function unlock() {
       await syncRemoteState(true);
     }
     await syncServerReminders();
+    adminSnapshot = JSON.stringify(S);
     $('#adm').remove();
     const a = document.createElement('div');
     a.id = 'adm';
@@ -121,35 +125,37 @@ function isCloudOrProjectLinked() {
 
 function defaultModeHint() {
   if (syncMode === 'github') {
-    return 'Live cloud sync active — every change and uploaded PNG saves to GitHub and updates all devices.';
+    return 'Live cloud sync active — edit below and tap Save & Exit to update for everyone.';
   }
   if (syncMode === 'local' || dirHandle) {
-    return 'Project folder linked — every change and PNG saves directly inside your project files.';
+    return 'Project folder linked — edit below and tap Save & Exit to update project files.';
   }
   if (syncMode === 'github-unconfigured') {
-    return 'Add GITHUB_TOKEN in Vercel so edits & PNGs save to GitHub and show on all devices.';
+    return statusInfo.detail || 'Add GITHUB_TOKEN in Vercel (and redeploy once) so edits & PNGs are visible to everyone.';
   }
   return window.showDirectoryPicker
-    ? 'Click "Connect project folder" above (or run "npm run local") to store PNGs & changes in project files.'
-    : 'Run "npm run local" locally or deploy with GITHUB_TOKEN so edits & PNGs are visible to everyone.';
+    ? 'Click "Connect project folder" (or run "npm run local") to store PNGs & changes in project files.'
+    : 'Edit below and tap Save & Exit.';
 }
 
 function setupNoticeHtml() {
   if (syncMode !== 'github-unconfigured') return '';
+  const detailText = statusInfo.detail
+    ? `<br><strong>Details:</strong> ${esc(statusInfo.detail)}`
+    : '<br>If you already added <code>GITHUB_TOKEN</code> in Vercel Settings &rarr; Environment Variables (make sure Production &amp; Preview are checked), trigger a <strong>Redeploy</strong> on Vercel so the server picks it up.';
   return `<div class="adm-warn">
-    <strong>Global sync setup needed for mobile visitors:</strong><br>
-    Right now Vercel has no <code>GITHUB_TOKEN</code>, so changes only save on this device.<br>
-    To make Admin changes &amp; PNGs appear for everyone: create a GitHub Personal Access Token with <code>Contents: Read &amp; Write</code> on <code>${esc(repoInfo.repo)}</code>, add it as <code>GITHUB_TOKEN</code> in Vercel &rarr; Project Settings &rarr; Environment Variables, and redeploy.
+    <strong>Cloud sync not active on this deployment:</strong>
+    ${detailText}
   </div>`;
 }
 
-function headerRightHtml() {
+function statusBadgeHtml() {
   if (syncMode === 'github') return '<span class="sync-pill ok">Live sync ✓</span>';
   if (syncMode === 'local') return '<span class="sync-pill ok">Project linked ✓</span>';
   if (dirHandle) return '<span class="sync-pill ok">Folder linked ✓</span>';
   if (syncMode === 'github-unconfigured') return '<span class="sync-pill warn">Local only</span>';
   if (typeof window.showDirectoryPicker === 'function') {
-    return '<button class="clr" data-adm="connect-dir">Connect project folder</button>';
+    return '<button class="clr" data-adm="connect-dir">Connect folder</button>';
   }
   return '<span class="sync-pill">Browser mode</span>';
 }
@@ -161,21 +167,20 @@ function admR() {
   const heroFallback = find(SHOP.hero) || P[0];
   const heroPreview = SHOP.heroImg
     ? imgTag(SHOP.heroImg, 'Landing image')
-    : (heroFallback ? pic(heroFallback, PAL[heroFallback.c || 0][1]) : '');
+    : (heroFallback ? productThumb(heroFallback) : '');
   const logoPreview = SHOP.logoImg
     ? imgTag(SHOP.logoImg, 'Brand logo')
     : DEFAULT_LOGO_SVG;
 
   a.innerHTML = `<div class="wrap"><div class="ah">
     <div class="ah-left">
-      <button class="round" data-adm="back" aria-label="Back to menu">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M15 6l-6 6 6 6"></path>
-        </svg>
-      </button>
       <h3>Admin</h3>
+      ${statusBadgeHtml()}
     </div>
-    <div class="ah-right">${headerRightHtml()}</div>
+    <div class="ah-right">
+      <button class="clr" data-adm="discard">Discard</button>
+      <button class="keep" id="adm-save-btn" data-adm="save-exit">Save &amp; Exit</button>
+    </div>
   </div>
 ${setupNoticeHtml()}
 <p class="hint" id="am">${defaultModeHint()}</p>
@@ -227,7 +232,7 @@ ${S.combos.map((c, j) => {
     const aProd = find(c.a);
     const comboPrev = c.img
       ? imgTag(c.img, c.n)
-      : (aProd ? pic(aProd, PAL[aProd.c || 0][1]) : '');
+      : (aProd ? productThumb(aProd) : '');
     return `<div class="pr"><div class="pt">${comboPrev}</div><div class="pf">
 <div class="ch" style="margin-bottom:0"><input data-cb="n" data-j="${j}" value="${esc(c.n)}" placeholder="Combo name" aria-label="Combo name"><button class="del" data-adm="delcombo" data-j="${j}">Delete</button></div>
 <div class="two2" style="margin-bottom:0"><select data-cb="a" data-j="${j}" aria-label="First product">${prodOpts(c.a)}</select><select data-cb="b" data-j="${j}" aria-label="Second product">${prodOpts(c.b)}</select></div>
@@ -241,7 +246,8 @@ ${S.combos.map((c, j) => {
 <h4>Products</h4>
 ${P.map((p, i) => {
     const remCnt = remindersFor(p.id).length;
-    return `<div class="pr"><div class="pt">${p.img ? imgTag(p.img, p.n) : art(p.k || p.t, PAL[p.c || 0][1])}</div><div class="pf">
+    const shades = Array.isArray(p.shades) ? p.shades : [];
+    return `<div class="pr"><div class="pt">${productThumb(p)}</div><div class="pf">
 <input data-p="n" data-i="${i}" value="${esc(p.n)}" placeholder="Name">
 <div class="two"><input data-p="p" data-i="${i}" type="number" min="0" inputmode="decimal" value="${p.p}" placeholder="Price"><select data-p="t" data-i="${i}"><option value=""${p.t ? '' : ' selected'}>No category</option>${S.cats.map(c => `<option${c === p.t ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
 <textarea data-p="d" data-i="${i}" rows="2" placeholder="Description">${esc(p.d)}</textarea>
@@ -249,9 +255,25 @@ ${P.map((p, i) => {
   <select data-p="k" data-i="${i}" aria-label="Fallback icon style">${FALLBACK_SHAPES.map(k => `<option value="${k}"${(p.k || p.t) === k ? ' selected' : ''}>Icon: ${k}</option>`).join('')}</select>
   <select data-p="c" data-i="${i}" aria-label="Default color">${PAL.map((col, ci) => `<option value="${ci}"${(p.c || 0) == ci ? ' selected' : ''}>Color: ${col[0]}</option>`).join('')}</select>
 </div>
-<input class="img-path" data-p="img" data-i="${i}" value="${esc(pathFieldValue(p.img))}" placeholder="${esc(pathPlaceholder(p.img, 'Image path (images/products/...)'))}" aria-label="Product image path">
+<input class="img-path" data-p="img" data-i="${i}" value="${esc(pathFieldValue(p.img))}" placeholder="${esc(pathPlaceholder(p.img, 'Main image path (images/products/...)'))}" aria-label="Product image path">
 <div class="tg"><label><input type="checkbox" data-p="out" data-i="${i}"${p.out ? ' checked' : ''}> Out of stock</label><label><input type="checkbox" data-p="hide" data-i="${i}"${p.hide ? ' checked' : ''}> Hide</label>${remCnt ? `<span class="hn2">${remCnt} reminder${remCnt > 1 ? 's' : ''}</span>` : ''}</div>
-<div class="tg"><label class="btn">Photo<input type="file" accept="image/*" data-up-kind="product" data-i="${i}" hidden></label>${p.img ? `<button data-adm="rmimg" data-i="${i}">Remove photo</button>` : ''}<button class="del" data-adm="del" data-i="${i}">Delete</button></div>
+<div class="tg"><label class="btn">Main photo<input type="file" accept="image/*" data-up-kind="product" data-i="${i}" hidden></label>${p.img ? `<button data-adm="rmimg" data-i="${i}">Remove photo</button>` : ''}<button class="del" data-adm="del" data-i="${i}">Delete</button></div>
+<div class="shades-box">
+  <div class="shades-head">
+    <span>Shades / Color variants (${shades.length})</span>
+    <button class="btn" data-adm="addshade" data-i="${i}">+ Add shade</button>
+  </div>
+  ${shades.map((sh, si) => `<div class="shade-row">
+    <input type="color" data-ps="color" data-i="${i}" data-si="${si}" value="${esc(sh.color || '#e8668a')}" aria-label="Shade color">
+    <input data-ps="name" data-i="${i}" data-si="${si}" value="${esc(sh.name || '')}" placeholder="Shade name (e.g. Rose Pink)">
+    <button class="btn del" data-adm="delshade" data-i="${i}" data-si="${si}" aria-label="Remove shade">&times;</button>
+    <div class="shade-sub">
+      ${sh.img ? `<div class="shade-th">${imgTag(sh.img, sh.name || p.n)}</div>` : ''}
+      <input class="img-path" data-ps="img" data-i="${i}" data-si="${si}" value="${esc(pathFieldValue(sh.img))}" placeholder="${esc(pathPlaceholder(sh.img, 'Shade photo path'))}" aria-label="Shade image path">
+      <label class="btn">Photo<input type="file" accept="image/*" data-up-kind="shade" data-i="${i}" data-si="${si}" hidden></label>
+    </div>
+  </div>`).join('')}
+</div>
 </div></div>`;
   }).join('')}
 <button class="keep add2" data-adm="new">+ Add product</button>
@@ -280,8 +302,7 @@ async function connectProjectFolder() {
     await picked.getDirectoryHandle('data', { create: true });
     dirHandle = picked;
     admR();
-    await persistState(true);
-    if ($('#am')) $('#am').textContent = 'Connected to project folder — PNGs & edits save directly into project files.';
+    if ($('#am')) $('#am').textContent = 'Connected to project folder — tap Save & Exit when done.';
   } catch (err) {
     if (err && err.name !== 'AbortError' && m) {
       m.textContent = 'Could not connect project folder.';
@@ -289,53 +310,84 @@ async function connectProjectFolder() {
   }
 }
 
-async function closeAdmin() {
-  clearTimeout(autoSaveTimer);
-  await persistState(true);
+function discardAdmin() {
+  if (adminSnapshot) {
+    try { applyStateObject(JSON.parse(adminSnapshot)); } catch (err) {}
+  }
+  heroInit();
+  refresh();
+  if (here === 'item') drawItem();
   const a = $('#adm');
   if (a) a.remove();
-  view('menu');
+}
+
+async function saveAndExitAdmin() {
+  const btn = $('#adm-save-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+  }
+  const ok = await persistState(false);
+  if (ok) {
+    const a = $('#adm');
+    if (a) a.remove();
+    view('menu');
+  } else if (btn) {
+    btn.disabled = false;
+    btn.textContent = 'Save & Exit';
+  }
 }
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-adm]');
   if (!t) return;
-  const a = t.dataset.adm, i = +t.dataset.i, j = +t.dataset.j;
+  const a = t.dataset.adm, i = +t.dataset.i, j = +t.dataset.j, si = +t.dataset.si;
   if (a === 'close') $('#adm').remove();
   else if (a === 'unlock') unlock();
-  else if (a === 'back') closeAdmin();
+  else if (a === 'discard') discardAdmin();
+  else if (a === 'save-exit') saveAndExitAdmin();
   else if (a === 'connect-dir') connectProjectFolder();
   else if (a === 'rmlogo') {
     SHOP.logoImg = '';
     admR();
-    persistState();
   } else if (a === 'rmhero') {
     SHOP.heroImg = '';
     admR();
-    persistState();
   } else if (a === 'new') {
-    P.push({ id: Math.max(0, ...P.map(x => x.id)) + 1, n: 'New item', t: S.cats[0] || '', k: 'Balls', p: 0, c: 0, d: '' });
+    P.push({ id: Math.max(0, ...P.map(x => x.id)) + 1, n: 'New item', t: S.cats[0] || '', k: 'Balls', p: 0, c: 0, d: '', shades: [] });
     admR();
     $('#adm').scrollTop = 1e6;
-    persistState();
   } else if (a === 'rmimg') {
     delete P[i].img;
     admR();
-    persistState();
+  } else if (a === 'addshade') {
+    if (!Array.isArray(P[i].shades)) P[i].shades = [];
+    const idx = P[i].shades.length;
+    const defColor = SHADE_DEFAULTS[idx % SHADE_DEFAULTS.length];
+    P[i].shades.push({
+      id: Date.now().toString(36).slice(-4) + idx,
+      name: `Shade ${idx + 1}`,
+      color: defColor,
+      img: ''
+    });
+    admR();
+  } else if (a === 'delshade') {
+    if (Array.isArray(P[i].shades)) {
+      P[i].shades.splice(si, 1);
+      if (!P[i].shades.length) delete P[i].shades;
+    }
+    admR();
   } else if (a === 'rmcimg') {
     delete S.combos[j].img;
     admR();
-    persistState();
   } else if (a === 'newcombo') {
     S.combos.push({ id: Math.max(0, ...S.combos.map(x => x.id)) + 1, n: 'New combo', a: P[0] && P[0].id, b: P[1] && P[1].id, p: 0, d: '' });
     admR();
     $('#adm').scrollTop = 1e6;
-    persistState();
   } else if (a === 'delcombo') {
     if (t.dataset.sure) {
       S.combos.splice(j, 1);
       admR();
-      persistState();
     } else {
       t.dataset.sure = 1;
       t.textContent = 'Tap again to delete';
@@ -345,7 +397,6 @@ document.addEventListener('click', e => {
     if (v && !S.cats.includes(v)) {
       S.cats.push(v);
       admR();
-      persistState();
     }
   } else if (a === 'delcat') {
     if (t.dataset.sure) {
@@ -353,7 +404,6 @@ document.addEventListener('click', e => {
       P.forEach(p => { if (p.t === c) p.t = ''; });
       S.cats.splice(j, 1);
       admR();
-      persistState();
     } else {
       t.dataset.sure = 1;
       t.textContent = 'Tap again to delete';
@@ -364,7 +414,6 @@ document.addEventListener('click', e => {
       P.splice(i, 1);
       S.combos = S.combos.filter(c => c.a !== pid && c.b !== pid);
       admR();
-      persistState();
     } else {
       t.dataset.sure = 1;
       t.textContent = 'Tap again to delete';
@@ -395,17 +444,19 @@ document.addEventListener('input', e => {
   if (d.s) {
     if ((d.s === 'logoImg' || d.s === 'heroImg') && !t.value && String(SHOP[d.s] || '').startsWith('data:')) return;
     SHOP[d.s] = d.s === 'hero' ? +t.value : t.value;
-    scheduleAutoSave();
   } else if (d.cb) {
     const c = S.combos[d.j];
     if (d.cb === 'img' && !t.value && String(c.img || '').startsWith('data:')) return;
     c[d.cb] = (d.cb === 'a' || d.cb === 'b') ? +t.value : d.cb === 'p' ? (+t.value || 0) : d.cb === 'hide' ? t.checked : t.value;
-    scheduleAutoSave();
+  } else if (d.ps) {
+    const sh = P[d.i] && P[d.i].shades && P[d.i].shades[d.si];
+    if (!sh) return;
+    if (d.ps === 'img' && !t.value && String(sh.img || '').startsWith('data:')) return;
+    sh[d.ps] = t.value;
   } else if (d.p) {
     const p = P[d.i];
     if (d.p === 'img' && !t.value && String(p.img || '').startsWith('data:')) return;
     p[d.p] = (d.p === 'p' || d.p === 'c') ? (+t.value || 0) : (d.p === 'out' || d.p === 'hide') ? t.checked : t.value;
-    scheduleAutoSave();
   }
 });
 
@@ -415,15 +466,12 @@ document.addEventListener('change', e => {
   else if (d.pc !== undefined) {
     P[+d.pc].t = t.checked ? S.cats[+d.j] : '';
     admR();
-    persistState();
   } else if (d.p === 'out' || d.p === 'hide' || d.cb === 'hide') {
     admR();
-    persistState();
-  } else if (d.p === 't' || d.p === 'img' || d.p === 'k' || d.p === 'c' || d.cb === 'a' || d.cb === 'b' || d.cb === 'p' || d.cb === 'img' || d.s === 'hero' || d.s === 'logoImg' || d.s === 'heroImg') {
+  } else if (d.ps === 'img' || d.p === 't' || d.p === 'img' || d.p === 'k' || d.p === 'c' || d.cb === 'a' || d.cb === 'b' || d.cb === 'p' || d.cb === 'img' || d.s === 'hero' || d.s === 'logoImg' || d.s === 'heroImg') {
     admR();
-    persistState();
   } else if (d.upKind && t.files[0]) {
-    uploadImage(d.upKind, d.i !== undefined ? +d.i : +d.j, t.files[0]);
+    uploadImage(d.upKind, d.i !== undefined ? +d.i : +d.j, t.files[0], d.si !== undefined ? +d.si : undefined);
   }
 });
 
@@ -434,7 +482,6 @@ function renameCat(j, v) {
   P.forEach(p => { if (p.t === old) p.t = v; });
   S.cats[j] = v;
   admR();
-  persistState();
 }
 
 document.addEventListener('keydown', e => {
@@ -523,7 +570,7 @@ async function uploadToServer(folder, name, dataUrl) {
   return data.path;
 }
 
-async function uploadImage(kind, idx, file) {
+async function uploadImage(kind, idx, file, shadeIdx) {
   const m = $('#am');
   try {
     if (m) m.textContent = syncMode === 'github' ? 'Uploading image to GitHub…' : 'Saving image…';
@@ -548,6 +595,12 @@ async function uploadImage(kind, idx, file) {
       const c = S.combos[idx];
       folder = 'combos';
       name = `combo-${c.id}-${c.n || 'item'}`;
+    } else if (kind === 'shade') {
+      const p = P[idx];
+      const sh = p.shades && p.shades[shadeIdx];
+      folder = 'products';
+      const sid = (sh && sh.id) ? sh.id : (shadeIdx + 1);
+      name = `product-${p.id}-shade-${sid}`;
     } else {
       const p = P[idx];
       folder = 'products';
@@ -565,24 +618,19 @@ async function uploadImage(kind, idx, file) {
     if (kind === 'logo') SHOP.logoImg = storedValue;
     else if (kind === 'hero') SHOP.heroImg = storedValue;
     else if (kind === 'combo') S.combos[idx].img = storedValue;
-    else P[idx].img = storedValue;
+    else if (kind === 'shade' && P[idx].shades && P[idx].shades[shadeIdx]) {
+      P[idx].shades[shadeIdx].img = storedValue;
+    } else P[idx].img = storedValue;
 
     admR();
-    await persistState(true);
     if ($('#am')) {
       $('#am').textContent = isCloudOrProjectLinked()
-        ? `Uploaded ${storedValue.split('?')[0]} — visible to everyone ✓`
-        : 'Saved on this browser only. Add GITHUB_TOKEN in Vercel (or run "npm run local") so everyone sees it.';
+        ? `Uploaded ${storedValue.split('?')[0]} — tap Save & Exit to publish.`
+        : 'Image ready. Tap Save & Exit to save.';
     }
   } catch (err) {
     if ($('#am')) $('#am').textContent = 'Upload failed: ' + (err && err.message ? err.message : 'try a smaller image.');
   }
-}
-
-function scheduleAutoSave() {
-  clearTimeout(autoSaveTimer);
-  const delay = syncMode === 'github' ? 850 : 350;
-  autoSaveTimer = setTimeout(() => { persistState(); }, delay);
 }
 
 async function writeStateToDirectory() {
@@ -609,7 +657,9 @@ function persistState(quiet) {
 
   heroInit();
   refresh();
+  if (here === 'item') drawItem();
 
+  let success = true;
   saveQueue = saveQueue.then(async () => {
     const m = $('#am');
     if (syncMode === 'local' || syncMode === 'github') {
@@ -625,6 +675,7 @@ function persistState(quiet) {
         if (!res.ok) {
           const d = await res.json().catch(() => ({}));
           if (m) m.textContent = 'Sync failed: ' + (d.error || res.status);
+          success = false;
           return;
         }
         if (m && !quiet) {
@@ -632,6 +683,7 @@ function persistState(quiet) {
         }
       } catch (err) {
         if (m) m.textContent = 'Network error while syncing.';
+        success = false;
       }
       return;
     }
@@ -642,6 +694,7 @@ function persistState(quiet) {
         if (m && !quiet) m.textContent = 'Saved to project files ✓';
       } catch (err) {
         if (m) m.textContent = 'Could not write to connected folder.';
+        success = false;
       }
       return;
     }
@@ -649,5 +702,5 @@ function persistState(quiet) {
     if (m && !quiet) m.textContent = 'Saved on this browser only.';
   });
 
-  return saveQueue;
+  return saveQueue.then(() => success);
 }

@@ -115,6 +115,59 @@ const cok = c => !!c && !c.hide && [c.a, c.b].every(i => {
 });
 const prodOpts = sel => P.map(p => `<option value="${p.id}"${p.id == sel ? ' selected' : ''}>${esc(p.n)}</option>`).join('');
 
+const hasCustomShades = p => Boolean(p && Array.isArray(p.shades) && p.shades.length > 0);
+
+function getProductShades(p) {
+  if (!p) return [];
+  if (hasCustomShades(p)) return p.shades;
+  if (!p.img && p.k !== 'DietCoke') {
+    return PAL.map(([name, color]) => ({ name, color, img: '' }));
+  }
+  return [];
+}
+
+function productHasImage(p, shadeIdx) {
+  if (!p) return false;
+  if (hasCustomShades(p)) {
+    const sh = p.shades[shadeIdx] || p.shades[0];
+    return Boolean((sh && sh.img) || p.img);
+  }
+  return Boolean(p.img);
+}
+
+function productThumb(p) {
+  if (!p) return '';
+  if (p.img) return imgTag(p.img, p.n);
+  if (hasCustomShades(p)) {
+    const withImg = p.shades.find(s => s && s.img);
+    if (withImg) return imgTag(withImg.img, p.n);
+    return art(p.k || p.t, (p.shades[0] && p.shades[0].color) || PAL[0][1]);
+  }
+  return pic(p, PAL[p.c || 0][1]);
+}
+
+function productVariantPic(p, shadeIdx) {
+  if (!p) return '';
+  if (hasCustomShades(p)) {
+    const sh = p.shades[shadeIdx] || p.shades[0];
+    if (sh && sh.img) return imgTag(sh.img, `${p.n}${sh.name ? ' - ' + sh.name : ''}`);
+    if (p.img) return imgTag(p.img, p.n);
+    return art(p.k || p.t, (sh && sh.color) || PAL[0][1]);
+  }
+  const color = (PAL[shadeIdx || 0] && PAL[shadeIdx || 0][1]) || PAL[0][1];
+  return pic(p, color);
+}
+
+function shadeLabelFor(p, shadeIdx) {
+  if (!p) return '';
+  if (hasCustomShades(p)) {
+    const sh = p.shades[shadeIdx] || p.shades[0];
+    return (sh && sh.name) ? sh.name : '';
+  }
+  if (p.img || p.k === 'DietCoke') return '';
+  return (PAL[shadeIdx || 0] && PAL[shadeIdx || 0][0]) || '';
+}
+
 const qtyOf = id => Object.keys(cart).filter(k => k.split('-')[0] == id).reduce((s, k) => s + cart[k], 0);
 const count = () => Object.values(cart).reduce((a, b) => a + b, 0);
 const unit = k => k[0] === 'c' ? cprice(cmb(k.slice(1))) : find(k.split('-')[0]).p;

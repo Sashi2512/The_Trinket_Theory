@@ -141,13 +141,14 @@ function menu(anim) {
   $('#grid').innerHTML = cat === 'Combos' ? comboCards() : P.filter(p => !p.hide && (cat === 'All' || p.t === cat)).map((p, i) => {
     const q = qtyOf(p.id);
     const remCnt = p.out ? remindersFor(p.id).length : 0;
+    const shadeNote = hasCustomShades(p) && p.shades.length > 1 ? ` · ${p.shades.length} shades` : '';
     const statusText = p.out
       ? (remCnt ? `Out of stock · ${remCnt} reminder${remCnt > 1 ? 's' : ''}` : 'Out of stock')
-      : cur(p.p);
+      : `${cur(p.p)}${shadeNote}`;
     const actionBtn = p.out
       ? `<button class="add remind" data-remind="${p.id}" aria-label="Remind me when ${esc(p.n)} is back in stock">${BELL_SVG}${remCnt ? `<i>${remCnt}</i>` : ''}</button>`
       : `<button class="add" data-add="${p.id}" aria-label="Add ${esc(p.n)} to cart">${PLUS}${q ? `<i${p.id == popId ? ' class="pop"' : ''}>${q}</i>` : ''}</button>`;
-    return `<div class="card${p.out ? ' out' : ''}" style="--n:${i}" data-open="${p.id}"><div class="im">${pic(p, PAL[p.c || 0][1])}</div><div class="row"><div><b>${esc(p.n)}</b><small>${statusText}</small></div>${actionBtn}</div></div>`;
+    return `<div class="card${p.out ? ' out' : ''}" style="--n:${i}" data-open="${p.id}"><div class="im">${productThumb(p)}</div><div class="row"><div><b>${esc(p.n)}</b><small>${statusText}</small></div>${actionBtn}</div></div>`;
   }).join('') || '<p class="empty" style="grid-column:1/-1">Nothing here yet.</p>';
   $('#grid').classList.toggle('enter', !!anim);
 }
@@ -182,17 +183,36 @@ function renderReminderBox(p, errMsg) {
 
 function drawItem() {
   if (openCombo) {
+    const ishade = $('#ishade');
+    if (ishade) ishade.hidden = true;
+    $('#iart').classList.remove('tuck');
     renderReminderBox(null);
     return drawCombo();
   }
   $('#iinc').innerHTML = '';
   const p = find(openId);
+  const shades = getProductShades(p);
+  if (ci >= shades.length) ci = 0;
+  const showSw = shades.length > 0;
+  const hasImg = productHasImage(p, ci);
+
   const iart = $('#iart');
-  iart.classList.toggle('has-img', !!p.img);
-  iart.innerHTML = pic(p, PAL[ci][1]);
-  const hideSw = !!p.img || p.k === 'DietCoke';
-  $('#sw').style.display = hideSw ? 'none' : 'flex';
-  $('#sw').innerHTML = PAL.map((c, i) => `<button class="sw${i === ci ? ' on' : ''}" data-ci="${i}" aria-label="${c[0]}"><span style="border-color:${c[1]}"></span></button>`).join('');
+  iart.classList.toggle('has-img', hasImg);
+  iart.classList.toggle('tuck', hasImg && !showSw);
+  iart.innerHTML = productVariantPic(p, ci);
+
+  $('#sw').style.display = showSw ? 'flex' : 'none';
+  $('#sw').innerHTML = shades.map((sh, i) =>
+    `<button class="sw${i === ci ? ' on' : ''}" data-ci="${i}" aria-label="${esc(sh.name || 'Shade ' + (i + 1))}" title="${esc(sh.name || '')}"><span style="border-color:${esc(sh.color || '#e8668a')}"></span></button>`
+  ).join('');
+
+  const ishade = $('#ishade');
+  if (ishade) {
+    const activeName = hasCustomShades(p) ? shadeLabelFor(p, ci) : '';
+    ishade.textContent = activeName ? `Shade: ${activeName}` : '';
+    ishade.hidden = !activeName;
+  }
+
   $('#iname').textContent = p.n;
   $('#idesc').textContent = p.d;
   $('#iprice').textContent = cur(p.p);
@@ -217,7 +237,8 @@ function formatOrderText() {
       const [id, c] = k.split('-');
       const p = find(id);
       if (!p) return;
-      const variant = (p.img || p.k === 'DietCoke') ? '' : ` (${PAL[c || 0][0]})`;
+      const lbl = shadeLabelFor(p, +(c || 0));
+      const variant = lbl ? ` (${lbl})` : '';
       lines.push(`• ${q}x ${p.n}${variant} — ${cur(q * p.p)}`);
     }
   });
@@ -263,8 +284,9 @@ function sheet() {
     if (k[0] === 'c') return comboLine(k);
     const [id, c] = k.split('-'), p = find(id);
     if (!p) return '';
-    const noColor = !!p.img || p.k === 'DietCoke';
-    return `<div class="ln"><div class="th">${pic(p, PAL[c || 0][1])}</div><div><b>${esc(p.n)}</b><small>${noColor ? '' : PAL[c || 0][0] + ' · '}${cur(p.p)}</small></div><div class="st"><button data-dec="${k}" aria-label="Remove one">−</button><span>${cart[k]}</span><button data-inc="${k}" aria-label="Add one">+</button></div></div>`;
+    const idx = +(c || 0);
+    const lbl = shadeLabelFor(p, idx);
+    return `<div class="ln"><div class="th">${productVariantPic(p, idx)}</div><div><b>${esc(p.n)}</b><small>${lbl ? esc(lbl) + ' · ' : ''}${cur(p.p)}</small></div><div class="st"><button data-dec="${k}" aria-label="Remove one">−</button><span>${cart[k]}</span><button data-inc="${k}" aria-label="Add one">+</button></div></div>`;
   }).join('') : '<p class="empty">Your cart is empty. Tap + on any item to add it.</p>';
   $('#stot').textContent = cur(total());
   const empty = ks.length === 0;
@@ -319,13 +341,18 @@ document.addEventListener('click', e => {
     return;
   }
   if (d.add) {
-    if (!find(d.add).out) addTo(d.add, find(d.add).c || 0);
+    const p = find(d.add);
+    if (p && !p.out) {
+      const defIdx = hasCustomShades(p) ? 0 : (p.c || 0);
+      addTo(d.add, defIdx);
+    }
     return;
   }
   if (d.remind) {
     openCombo = null;
     openId = +d.remind;
-    ci = find(openId).c || 0;
+    const p = find(openId);
+    ci = hasCustomShades(p) ? 0 : (p.c || 0);
     drawItem();
     view('item');
     $('#v-item').scrollTop = 0;
@@ -338,7 +365,8 @@ document.addEventListener('click', e => {
   if (d.open) {
     openCombo = null;
     openId = +d.open;
-    ci = find(openId).c || 0;
+    const p = find(openId);
+    ci = hasCustomShades(p) ? 0 : (p.c || 0);
     drawItem();
     view('item');
     $('#v-item').scrollTop = 0;
@@ -432,13 +460,13 @@ function heroInit() {
   const shHint = $('#sh-hint');
   if (shHint && SHOP.cartHint) shHint.textContent = SHOP.cartHint;
   const h = find(SHOP.hero) || P[0];
-  const hasHeroImg = !!(SHOP.heroImg || (h && h.img));
+  const hasHeroImg = !!(SHOP.heroImg || (h && productHasImage(h, 0)));
   const a1 = $('#a1');
   a1.classList.toggle('has-img', hasHeroImg);
   $('#v-home').classList.toggle('has-hero-img', hasHeroImg);
   a1.innerHTML = SHOP.heroImg
     ? imgTag(SHOP.heroImg, SHOP.name)
-    : (h ? pic(h, PAL[h.c || 0][1]) : '');
+    : (h ? productThumb(h) : '');
   const logoEl = $('#brand-logo');
   if (logoEl) {
     logoEl.innerHTML = SHOP.logoImg

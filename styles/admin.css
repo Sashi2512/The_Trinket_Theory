@@ -92,6 +92,69 @@
   font-size: 12px;
 }
 
+.shades-box {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(42, 20, 24, .22);
+  display: grid;
+  gap: 8px;
+}
+
+.shades-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.shade-row {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  background: rgba(255, 255, 255, .36);
+  padding: 8px;
+  border-radius: 12px;
+}
+
+.shade-row input[type="color"] {
+  width: 38px !important;
+  height: 38px;
+  padding: 2px !important;
+  border-radius: 10px !important;
+  cursor: pointer;
+}
+
+.shade-sub {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shade-th {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+  background: #f3c2b3;
+}
+
+.shade-th img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.shade-sub input {
+  flex: 1;
+  min-width: 0;
+}
+
 .rem-card {
   display: flex;
   flex-wrap: wrap;

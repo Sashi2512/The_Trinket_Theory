@@ -64,7 +64,7 @@
           "id": "bnwf0",
           "name": "Shade 1",
           "color": "#e8668a",
-          "img": ""
+          "img": "images/products/product-8-shade-bnwf0.png?v=1797376339201"
         },
         {
           "id": "bv431",
@@ -82,10 +82,21 @@
           "id": "c4nt3",
           "name": "Shade 4",
           "color": "#243b6e",
-          "img": ""
+          "img": "images/products/product-8-shade-c4nt3.png?v=1797376344848"
         }
       ],
       "img": "images/products/product-8-jelly-ball.png?v=1797376107314"
+    },
+    {
+      "id": 10,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": [],
+      "img": "images/products/product-10-new-item.png?v=1797376492233"
     }
   ],
   "combos": [
@@ -98,5 +109,5 @@
       "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
     }
   ],
-  "_updatedAt": 1797376270663
+  "_updatedAt": 1797376496828
 }

@@ -59,7 +59,33 @@
       "c": 1,
       "d": "A bright rubber ball that bounces high. Great for kids and pets.",
       "k": "Balls",
-      "img": "images/products/product-3-bouncy-ball.png?v=1797374014761"
+      "img": "images/products/product-3-bouncy-ball.png?v=1797374014761",
+      "shades": [
+        {
+          "id": "q49l0",
+          "name": "Daisy",
+          "color": "#ffffff",
+          "img": "images/products/product-3-shade-q49l0.png?v=1797375127523"
+        },
+        {
+          "id": "qf8d1",
+          "name": "Strawberry",
+          "color": "#ff0088",
+          "img": "images/products/product-3-shade-qf8d1.png?v=1797375129082"
+        },
+        {
+          "id": "r0pd2",
+          "name": "Sunflower",
+          "color": "#e6de00",
+          "img": "images/products/product-3-shade-r0pd2.png?v=1797375190693"
+        },
+        {
+          "id": "rk5v3",
+          "name": "Watermelon",
+          "color": "#ff0000",
+          "img": "images/products/product-3-shade-rk5v3.png?v=1797375192887"
+        }
+      ]
     },
     {
       "id": 4,
@@ -180,6 +206,27 @@
         }
       ],
       "img": "images/products/product-12-new-item.png?v=1797374651165"
+    },
+    {
+      "id": 13,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": [],
+      "img": "images/products/product-13-new-item.png?v=1797375066236"
+    },
+    {
+      "id": 14,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": []
     }
   ],
   "combos": [
@@ -192,5 +239,5 @@
       "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
     }
   ],
-  "_updatedAt": 1797374955699
+  "_updatedAt": 1797375260514
 }

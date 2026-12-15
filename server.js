@@ -9,6 +9,7 @@ const HOST = '127.0.0.1';
 const MAX_BODY_BYTES = 12 * 1024 * 1024;
 const ADMIN_HASH = 'bd34da86dbe586ca8e9a46136ef7319c59ebeb7fb8fca5fac030c4da463aecd5';
 const ALLOWED_FOLDERS = new Set(['brand', 'landing', 'products', 'combos']);
+const REMINDERS_FILE = path.join(ROOT, 'data', 'reminders.json');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -79,6 +80,21 @@ function removeOtherVariants(dir, baseName, keepExt) {
   }
 }
 
+function readReminders() {
+  try {
+    if (!fs.existsSync(REMINDERS_FILE)) return [];
+    const data = JSON.parse(fs.readFileSync(REMINDERS_FILE, 'utf8'));
+    return Array.isArray(data) ? data : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function writeReminders(list) {
+  fs.mkdirSync(path.dirname(REMINDERS_FILE), { recursive: true });
+  fs.writeFileSync(REMINDERS_FILE, JSON.stringify(list, null, 2), 'utf8');
+}
+
 async function handleUpload(req, res) {
   if (!isAuthorized(req)) return sendJson(res, 401, { error: 'Unauthorized' });
   const body = await readJsonBody(req);
@@ -125,6 +141,44 @@ async function handleSaveState(req, res) {
   return sendJson(res, 200, { ok: true });
 }
 
+async function handleAddReminder(req, res) {
+  const body = await readJsonBody(req);
+  const phone = String(body.phone || '').replace(/[^\d+]/g, '').trim();
+  const productId = Number(body.productId);
+  const productName = String(body.productName || '').trim();
+  if (!phone || !productId || !productName) {
+    return sendJson(res, 400, { error: 'Phone and product required' });
+  }
+
+  const list = readReminders();
+  const existing = list.find(r => Number(r.productId) === productId && r.phone === phone);
+  if (existing) {
+    existing.updatedAt = Date.now();
+  } else {
+    list.push({
+      id: `${productId}-${Date.now()}`,
+      productId,
+      productName,
+      phone,
+      createdAt: Date.now()
+    });
+  }
+  writeReminders(list);
+  return sendJson(res, 200, { ok: true, reminders: list });
+}
+
+function handleGetReminders(req, res) {
+  if (!isAuthorized(req)) return sendJson(res, 401, { error: 'Unauthorized' });
+  return sendJson(res, 200, { ok: true, reminders: readReminders() });
+}
+
+function handleDeleteReminder(req, res, id) {
+  if (!isAuthorized(req)) return sendJson(res, 401, { error: 'Unauthorized' });
+  const next = readReminders().filter(r => r.id !== id);
+  writeReminders(next);
+  return sendJson(res, 200, { ok: true, reminders: next });
+}
+
 function serveStatic(req, res, urlPath) {
   const safePath = path.normalize(decodeURIComponent(urlPath)).replace(/^(\.\.[/\\])+/, '');
   let filePath = path.join(ROOT, safePath === '/' || safePath === '\\' ? 'index.html' : safePath);
@@ -158,6 +212,16 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && reqUrl.pathname === '/__local/save') {
       return await handleSaveState(req, res);
+    }
+    if (req.method === 'GET' && reqUrl.pathname === '/__local/reminders') {
+      return handleGetReminders(req, res);
+    }
+    if (req.method === 'POST' && reqUrl.pathname === '/__local/reminders') {
+      return await handleAddReminder(req, res);
+    }
+    if (req.method === 'DELETE' && reqUrl.pathname.startsWith('/__local/reminders/')) {
+      const id = decodeURIComponent(reqUrl.pathname.slice('/__local/reminders/'.length));
+      return handleDeleteReminder(req, res, id);
     }
     if (req.method === 'GET' || req.method === 'HEAD') {
       return serveStatic(req, res, reqUrl.pathname);

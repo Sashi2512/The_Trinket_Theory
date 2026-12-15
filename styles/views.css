@@ -306,8 +306,18 @@
 
 .add i.pop { animation: pop .38s cubic-bezier(.22, 1, .36, 1); }
 
-.card.out .im { opacity: .48; }
+.card.out .im { opacity: .52; }
 .card.out .add { opacity: .3; }
+.card.out .add.remind {
+  opacity: 1;
+  background: var(--coral);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(232, 102, 138, .32);
+}
+.card.out .add.remind i {
+  background: #2a1418;
+  color: #fff;
+}
 
 /* Floating Cart Bar */
 #cartbar {
@@ -557,6 +567,100 @@
 }
 
 .addc:disabled { opacity: .5; }
+
+#irem:not(:empty) { margin-top: 18px; }
+
+.oos-box {
+  background: var(--soft);
+  border: 1.5px solid var(--coral);
+  border-radius: 22px;
+  padding: 16px;
+}
+
+.oos-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.oos-head strong {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.oos-badge {
+  flex: none;
+  background: var(--coral);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 99px;
+}
+
+.oos-box .oos-sub {
+  font-size: 13.5px;
+  line-height: 1.4;
+  margin: 0 0 12px;
+  color: var(--ink);
+  opacity: .84;
+}
+
+.rem-form {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.rem-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 99px;
+  border: 1.4px solid var(--line);
+  background: #fff;
+  color: #2a1418;
+  font: inherit;
+  font-size: 14px;
+}
+
+.rem-btn {
+  flex: none;
+  background: var(--pill);
+  color: var(--pillink);
+  border-radius: 99px;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rem-status {
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rem-status.err { color: #b3261e; }
+
+.rem-wa {
+  margin-top: 10px;
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+
+.oos-contact {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
 
 /* Combos display inside menu & item */
 .card.combo { grid-column: 1 / -1; }

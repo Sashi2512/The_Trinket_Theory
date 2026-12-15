@@ -1,8 +1,8 @@
-const SKEL = document.getElementById('app').outerHTML;
 const stateEl = document.getElementById('state');
 const BASE_STATE = stateEl ? JSON.parse(stateEl.textContent) : window.STALL_BASE_STATE;
 const LOCAL_STATE_KEY = 'stallstate_v2';
 const THEME_KEY = 'stalltheme_v2';
+const REMINDERS_KEY = 'stallreminders_v1';
 
 function loadPersistedState() {
   try {
@@ -89,3 +89,50 @@ const qtyOf = id => Object.keys(cart).filter(k => k.split('-')[0] == id).reduce(
 const count = () => Object.values(cart).reduce((a, b) => a + b, 0);
 const unit = k => k[0] === 'c' ? cprice(cmb(k.slice(1))) : find(k.split('-')[0]).p;
 const total = () => Object.keys(cart).reduce((s, k) => s + cart[k] * unit(k), 0);
+
+function loadReminders() {
+  try {
+    const raw = localStorage.getItem(REMINDERS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+let reminders = loadReminders();
+
+function saveReminders(next) {
+  reminders = Array.isArray(next) ? next : reminders;
+  try { localStorage.setItem(REMINDERS_KEY, JSON.stringify(reminders)); } catch (e) {}
+}
+
+const remindersFor = pid => reminders.filter(r => Number(r.productId) === Number(pid));
+
+function addLocalReminder(product, rawPhone) {
+  const phone = String(rawPhone || '').replace(/[^\d+]/g, '').trim();
+  if (!phone || !product) return null;
+  const existing = reminders.find(r => Number(r.productId) === Number(product.id) && r.phone === phone);
+  let entry = existing;
+  if (existing) {
+    existing.updatedAt = Date.now();
+  } else {
+    entry = {
+      id: `${product.id}-${Date.now()}`,
+      productId: Number(product.id),
+      productName: product.n,
+      phone,
+      createdAt: Date.now()
+    };
+    reminders.push(entry);
+  }
+  saveReminders(reminders);
+  try {
+    fetch('/__local/reminders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productId: product.id, productName: product.n, phone })
+    }).catch(() => {});
+  } catch (e) {}
+  return entry;
+}

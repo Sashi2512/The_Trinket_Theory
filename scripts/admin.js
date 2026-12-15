@@ -3,6 +3,8 @@ const HASH = 'bd34da86dbe586ca8e9a46136ef7319c59ebeb7fb8fca5fac030c4da463aecd5';
 let tp = [], bad = 0, lock = 0;
 let adminToken = '';
 let localProjectMode = false;
+let dirHandle = null;
+let autoSaveTimer = 0;
 
 $('#shop').addEventListener('click', e => {
   e.stopPropagation();
@@ -31,6 +33,27 @@ async function detectLocalServer() {
   }
 }
 
+async function syncServerReminders() {
+  if (!localProjectMode || !adminToken) return;
+  try {
+    const res = await fetch('/__local/reminders', {
+      headers: { 'X-Admin-Auth': adminToken },
+      cache: 'no-store'
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && Array.isArray(data.reminders)) {
+      const merged = [...reminders];
+      data.reminders.forEach(item => {
+        if (!merged.some(r => r.id === item.id || (Number(r.productId) === Number(item.productId) && r.phone === item.phone))) {
+          merged.push(item);
+        }
+      });
+      saveReminders(merged);
+    }
+  } catch (err) {}
+}
+
 function gate() {
   if ($('#adm')) return;
   const g = document.createElement('div');
@@ -52,6 +75,7 @@ async function unlock() {
     bad = 0;
     adminToken = candidate;
     localProjectMode = await detectLocalServer();
+    await syncServerReminders();
     $('#adm').remove();
     const a = document.createElement('div');
     a.id = 'adm';
@@ -76,14 +100,32 @@ function pathPlaceholder(val, fallback) {
   return String(val || '').startsWith('data:') ? 'Uploaded in browser storage' : fallback;
 }
 
+function isProjectLinked() {
+  return localProjectMode || !!dirHandle;
+}
+
 function defaultModeHint() {
-  return localProjectMode
-    ? 'Project server connected — uploaded images save directly into images/ and Save & publish updates data/default-state.js.'
-    : 'Static mode — saves apply in this browser. Run "npm start" locally to save uploaded files into images/ for GitHub & Vercel.';
+  if (isProjectLinked()) {
+    return 'Project folder linked — changes auto-save and images store directly inside images/ for Vercel.';
+  }
+  return window.showDirectoryPicker
+    ? 'Click "Connect project folder" above (or run "npm start") so uploaded PNGs & images save directly into your project files for Vercel.'
+    : 'Run "npm start" locally so uploaded PNGs & images save directly into images/ for Vercel.';
+}
+
+function headerRightHtml() {
+  if (localProjectMode) return '<span class="sync-pill">Project linked ✓</span>';
+  if (dirHandle) return '<span class="sync-pill">Folder linked ✓</span>';
+  if (typeof window.showDirectoryPicker === 'function') {
+    return '<button class="clr" data-adm="connect-dir">Connect project folder</button>';
+  }
+  return '<span class="sync-pill">Browser mode</span>';
 }
 
 function admR() {
-  const a = $('#adm'), st = a.scrollTop;
+  const a = $('#adm');
+  if (!a) return;
+  const st = a.scrollTop;
   const heroFallback = find(SHOP.hero) || P[0];
   const heroPreview = SHOP.heroImg
     ? `<img src="${esc(SHOP.heroImg)}" alt="Landing image">`
@@ -92,7 +134,17 @@ function admR() {
     ? `<img src="${esc(SHOP.logoImg)}" alt="Brand logo">`
     : DEFAULT_LOGO_SVG;
 
-  a.innerHTML = `<div class="wrap"><div class="ah"><h3>Admin</h3><div><button class="clr" data-adm="exit">Discard &amp; exit</button> <button class="clr" data-adm="export">Export HTML</button> <button class="keep" data-adm="save">Save &amp; publish</button></div></div>
+  a.innerHTML = `<div class="wrap"><div class="ah">
+    <div class="ah-left">
+      <button class="round" data-adm="back" aria-label="Back to menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 6l-6 6 6 6"></path>
+        </svg>
+      </button>
+      <h3>Admin</h3>
+    </div>
+    <div class="ah-right">${headerRightHtml()}</div>
+  </div>
 <p class="hint" id="am">${defaultModeHint()}</p>
 <h4>Shop</h4>
 <label>Shop name<input data-s="name" value="${esc(SHOP.name)}"></label>
@@ -118,7 +170,7 @@ function admR() {
 <div class="pr">
   <div class="pt">${heroPreview}</div>
   <div class="pf">
-    <input class="img-path" data-s="heroImg" value="${esc(pathFieldValue(SHOP.heroImg))}" placeholder="${esc(pathPlaceholder(SHOP.heroImg, 'images/landing/hero.webp (or leave empty for featured item)'))}" aria-label="Landing page image path">
+    <input class="img-path" data-s="heroImg" value="${esc(pathFieldValue(SHOP.heroImg))}" placeholder="${esc(pathPlaceholder(SHOP.heroImg, 'images/landing/hero.png (or leave empty for featured item)'))}" aria-label="Landing page image path">
     <div class="tg">
       <label class="btn">Upload landing image<input type="file" accept="image/*" data-up-kind="hero" hidden></label>
       ${SHOP.heroImg ? '<button data-adm="rmhero">Use featured item</button>' : ''}
@@ -150,16 +202,58 @@ ${S.combos.map((c, j) => {
 <button class="keep add2" data-adm="newcombo">+ Add combo</button>
 
 <h4>Products</h4>
-${P.map((p, i) => `<div class="pr"><div class="pt">${p.img ? `<img src="${esc(p.img)}" alt="">` : art(p.k || p.t, PAL[p.c || 0][1])}</div><div class="pf">
+${P.map((p, i) => {
+    const remCnt = remindersFor(p.id).length;
+    return `<div class="pr"><div class="pt">${p.img ? `<img src="${esc(p.img)}" alt="">` : art(p.k || p.t, PAL[p.c || 0][1])}</div><div class="pf">
 <input data-p="n" data-i="${i}" value="${esc(p.n)}" placeholder="Name">
 <div class="two"><input data-p="p" data-i="${i}" type="number" min="0" inputmode="decimal" value="${p.p}" placeholder="Price"><select data-p="t" data-i="${i}"><option value=""${p.t ? '' : ' selected'}>No category</option>${S.cats.map(c => `<option${c === p.t ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
 <textarea data-p="d" data-i="${i}" rows="2" placeholder="Description">${esc(p.d)}</textarea>
 <input class="img-path" data-p="img" data-i="${i}" value="${esc(pathFieldValue(p.img))}" placeholder="${esc(pathPlaceholder(p.img, 'Image path (images/products/...)'))}" aria-label="Product image path">
-<div class="tg"><label><input type="checkbox" data-p="out" data-i="${i}"${p.out ? ' checked' : ''}> Sold out</label><label><input type="checkbox" data-p="hide" data-i="${i}"${p.hide ? ' checked' : ''}> Hide</label></div>
+<div class="tg"><label><input type="checkbox" data-p="out" data-i="${i}"${p.out ? ' checked' : ''}> Out of stock</label><label><input type="checkbox" data-p="hide" data-i="${i}"${p.hide ? ' checked' : ''}> Hide</label>${remCnt ? `<span class="hn2">${remCnt} reminder${remCnt > 1 ? 's' : ''}</span>` : ''}</div>
 <div class="tg"><label class="btn">Photo<input type="file" accept="image/*" data-up-kind="product" data-i="${i}" hidden></label>${p.img ? `<button data-adm="rmimg" data-i="${i}">Remove photo</button>` : ''}<button class="del" data-adm="del" data-i="${i}">Delete</button></div>
-</div></div>`).join('')}
-<button class="keep add2" data-adm="new">+ Add product</button></div>`;
+</div></div>`;
+  }).join('')}
+<button class="keep add2" data-adm="new">+ Add product</button>
+
+<h4>Stock Reminders (${reminders.length})</h4>
+<p class="hint">Customers who requested a reminder for out-of-stock items. Tap Remind on WhatsApp when restocked.</p>
+${reminders.length ? reminders.map(r => `<div class="cat rem-card">
+  <div class="rem-meta">
+    <b>${esc(r.productName)}</b>
+    <small>${esc(r.phone)} · ${new Date(r.createdAt || Date.now()).toLocaleDateString()}</small>
+  </div>
+  <div class="rem-actions">
+    <button class="btn rem-wa-adm" data-adm="remwa" data-rid="${esc(r.id)}">Remind on WhatsApp</button>
+    <button class="btn del" data-adm="delrem" data-rid="${esc(r.id)}">Remove</button>
+  </div>
+</div>`).join('') : '<p class="hint">No stock reminders yet.</p>'}
+</div>`;
   a.scrollTop = st;
+}
+
+async function connectProjectFolder() {
+  const m = $('#am');
+  try {
+    const picked = await window.showDirectoryPicker({ mode: 'readwrite' });
+    await picked.getDirectoryHandle('images', { create: true });
+    await picked.getDirectoryHandle('data', { create: true });
+    dirHandle = picked;
+    admR();
+    await persistState(true);
+    if ($('#am')) $('#am').textContent = 'Connected to project folder — uploads will save directly into images/.';
+  } catch (err) {
+    if (err && err.name !== 'AbortError' && m) {
+      m.textContent = 'Could not connect project folder.';
+    }
+  }
+}
+
+async function closeAdmin() {
+  clearTimeout(autoSaveTimer);
+  await persistState(true);
+  const a = $('#adm');
+  if (a) a.remove();
+  view('menu');
 }
 
 document.addEventListener('click', e => {
@@ -168,50 +262,90 @@ document.addEventListener('click', e => {
   const a = t.dataset.adm, i = +t.dataset.i, j = +t.dataset.j;
   if (a === 'close') $('#adm').remove();
   else if (a === 'unlock') unlock();
-  else if (a === 'exit') location.reload();
-  else if (a === 'save') save();
-  else if (a === 'export') exportHtml();
+  else if (a === 'back') closeAdmin();
+  else if (a === 'connect-dir') connectProjectFolder();
   else if (a === 'rmlogo') {
     SHOP.logoImg = '';
     admR();
+    persistState();
   } else if (a === 'rmhero') {
     SHOP.heroImg = '';
     admR();
+    persistState();
   } else if (a === 'new') {
     P.push({ id: Math.max(0, ...P.map(x => x.id)) + 1, n: 'New item', t: S.cats[0] || '', k: 'Balls', p: 0, c: 0, d: '' });
     admR();
     $('#adm').scrollTop = 1e6;
+    persistState();
   } else if (a === 'rmimg') {
     delete P[i].img;
     admR();
+    persistState();
   } else if (a === 'rmcimg') {
     delete S.combos[j].img;
     admR();
+    persistState();
   } else if (a === 'newcombo') {
     S.combos.push({ id: Math.max(0, ...S.combos.map(x => x.id)) + 1, n: 'New combo', a: P[0] && P[0].id, b: P[1] && P[1].id, p: 0, d: '' });
     admR();
     $('#adm').scrollTop = 1e6;
+    persistState();
   } else if (a === 'delcombo') {
-    if (t.dataset.sure) { S.combos.splice(j, 1); admR(); }
-    else { t.dataset.sure = 1; t.textContent = 'Tap again to delete'; }
+    if (t.dataset.sure) {
+      S.combos.splice(j, 1);
+      admR();
+      persistState();
+    } else {
+      t.dataset.sure = 1;
+      t.textContent = 'Tap again to delete';
+    }
   } else if (a === 'addcat') {
     const v = $('#newcat').value.trim();
-    if (v && !S.cats.includes(v)) S.cats.push(v);
-    admR();
+    if (v && !S.cats.includes(v)) {
+      S.cats.push(v);
+      admR();
+      persistState();
+    }
   } else if (a === 'delcat') {
     if (t.dataset.sure) {
       const c = S.cats[j];
       P.forEach(p => { if (p.t === c) p.t = ''; });
       S.cats.splice(j, 1);
       admR();
-    } else { t.dataset.sure = 1; t.textContent = 'Tap again to delete'; }
+      persistState();
+    } else {
+      t.dataset.sure = 1;
+      t.textContent = 'Tap again to delete';
+    }
   } else if (a === 'del') {
     if (t.dataset.sure) {
       const pid = P[i].id;
       P.splice(i, 1);
       S.combos = S.combos.filter(c => c.a !== pid && c.b !== pid);
       admR();
-    } else { t.dataset.sure = 1; t.textContent = 'Tap again to delete'; }
+      persistState();
+    } else {
+      t.dataset.sure = 1;
+      t.textContent = 'Tap again to delete';
+    }
+  } else if (a === 'remwa') {
+    const entry = reminders.find(r => r.id === t.dataset.rid);
+    if (!entry) return;
+    const digits = String(entry.phone || '').replace(/\D/g, '');
+    if (!digits) return;
+    const msg = `Hi! "${entry.productName}" is back in stock at ${SHOP.name}!`;
+    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  } else if (a === 'delrem') {
+    const rid = t.dataset.rid;
+    saveReminders(reminders.filter(r => r.id !== rid));
+    if (localProjectMode && adminToken) {
+      fetch(`/__local/reminders/${encodeURIComponent(rid)}`, {
+        method: 'DELETE',
+        headers: { 'X-Admin-Auth': adminToken }
+      }).catch(() => {});
+    }
+    admR();
+    refresh();
   }
 });
 
@@ -220,23 +354,36 @@ document.addEventListener('input', e => {
   if (d.s) {
     if ((d.s === 'logoImg' || d.s === 'heroImg') && !t.value && String(SHOP[d.s] || '').startsWith('data:')) return;
     SHOP[d.s] = d.s === 'hero' ? +t.value : t.value;
+    scheduleAutoSave();
   } else if (d.cb) {
     const c = S.combos[d.j];
     if (d.cb === 'img' && !t.value && String(c.img || '').startsWith('data:')) return;
     c[d.cb] = (d.cb === 'a' || d.cb === 'b') ? +t.value : d.cb === 'p' ? (+t.value || 0) : d.cb === 'hide' ? t.checked : t.value;
+    scheduleAutoSave();
   } else if (d.p) {
     const p = P[d.i];
     if (d.p === 'img' && !t.value && String(p.img || '').startsWith('data:')) return;
     p[d.p] = d.p === 'p' ? (+t.value || 0) : (d.p === 'out' || d.p === 'hide') ? t.checked : t.value;
+    scheduleAutoSave();
   }
 });
 
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset;
   if (d.cn !== undefined) renameCat(+d.cn, t.value);
-  else if (d.pc !== undefined) { P[+d.pc].t = t.checked ? S.cats[+d.j] : ''; admR(); }
-  else if (d.p === 't' || d.p === 'img' || d.cb === 'a' || d.cb === 'b' || d.cb === 'p' || d.cb === 'img' || d.s === 'hero' || d.s === 'logoImg' || d.s === 'heroImg') admR();
-  else if (d.upKind && t.files[0]) uploadImage(d.upKind, d.i !== undefined ? +d.i : +d.j, t.files[0]);
+  else if (d.pc !== undefined) {
+    P[+d.pc].t = t.checked ? S.cats[+d.j] : '';
+    admR();
+    persistState();
+  } else if (d.p === 'out' || d.p === 'hide' || d.cb === 'hide') {
+    admR();
+    persistState();
+  } else if (d.p === 't' || d.p === 'img' || d.cb === 'a' || d.cb === 'b' || d.cb === 'p' || d.cb === 'img' || d.s === 'hero' || d.s === 'logoImg' || d.s === 'heroImg') {
+    admR();
+    persistState();
+  } else if (d.upKind && t.files[0]) {
+    uploadImage(d.upKind, d.i !== undefined ? +d.i : +d.j, t.files[0]);
+  }
 });
 
 function renameCat(j, v) {
@@ -246,6 +393,7 @@ function renameCat(j, v) {
   P.forEach(p => { if (p.t === old) p.t = v; });
   S.cats[j] = v;
   admR();
+  persistState();
 }
 
 document.addEventListener('keydown', e => {
@@ -263,7 +411,15 @@ function blobToDataUrl(blob) {
   });
 }
 
-async function encodeImageFile(file, maxW, maxH, preferPng) {
+function sanitizeSlug(name) {
+  return String(name || 'image')
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64) || 'image';
+}
+
+async function encodeImageFile(file, maxW, maxH, keepPng) {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, maxW / bmp.width, maxH / bmp.height);
   const w = Math.max(1, Math.round(bmp.width * scale));
@@ -276,13 +432,32 @@ async function encodeImageFile(file, maxW, maxH, preferPng) {
   ctx.drawImage(bmp, 0, 0, w, h);
   if (bmp.close) bmp.close();
 
-  const mime = preferPng ? 'image/png' : 'image/webp';
+  const usePng = keepPng || file.type === 'image/png';
+  const mime = usePng ? 'image/png' : 'image/webp';
   let blob = await new Promise(res => canvas.toBlob(res, mime, 0.88));
   if (!blob) blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
-  return blobToDataUrl(blob);
+  const dataUrl = await blobToDataUrl(blob);
+  const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/jpeg' ? 'jpg' : 'webp';
+  return { blob, dataUrl, ext };
 }
 
-async function uploadToFolder(folder, name, dataUrl) {
+async function writeBlobToDirectory(folder, baseName, ext, blob) {
+  const imagesDir = await dirHandle.getDirectoryHandle('images', { create: true });
+  const subDir = await imagesDir.getDirectoryHandle(folder, { create: true });
+  const safeBase = sanitizeSlug(baseName);
+  for (const oldExt of ['png', 'jpg', 'jpeg', 'webp']) {
+    if (oldExt === ext) continue;
+    try { await subDir.removeEntry(`${safeBase}.${oldExt}`); } catch (e) {}
+  }
+  const fileName = `${safeBase}.${ext}`;
+  const fh = await subDir.getFileHandle(fileName, { create: true });
+  const writable = await fh.createWritable();
+  await writable.write(blob);
+  await writable.close();
+  return `images/${folder}/${fileName}?v=${Date.now()}`;
+}
+
+async function uploadToServer(folder, name, dataUrl) {
   const res = await fetch('/__local/upload', {
     method: 'POST',
     headers: {
@@ -299,19 +474,19 @@ async function uploadToFolder(folder, name, dataUrl) {
 async function uploadImage(kind, idx, file) {
   const m = $('#am');
   try {
-    m.textContent = 'Processing image…';
+    if (m) m.textContent = 'Saving image…';
     let folder = 'products';
     let name = 'item';
     let maxW = 800;
     let maxH = 800;
-    let preferPng = false;
+    let keepPng = false;
 
     if (kind === 'logo') {
       folder = 'brand';
       name = 'logo';
       maxW = 400;
       maxH = 400;
-      preferPng = true;
+      keepPng = true;
     } else if (kind === 'hero') {
       folder = 'landing';
       name = 'hero';
@@ -327,10 +502,12 @@ async function uploadImage(kind, idx, file) {
       name = `product-${p.id}-${p.n || 'item'}`;
     }
 
-    const dataUrl = await encodeImageFile(file, maxW, maxH, preferPng);
-    let storedValue = dataUrl;
+    const encoded = await encodeImageFile(file, maxW, maxH, keepPng);
+    let storedValue = encoded.dataUrl;
     if (localProjectMode) {
-      storedValue = await uploadToFolder(folder, name, dataUrl);
+      storedValue = await uploadToServer(folder, name, encoded.dataUrl);
+    } else if (dirHandle) {
+      storedValue = await writeBlobToDirectory(folder, name, encoded.ext, encoded.blob);
     }
 
     if (kind === 'logo') SHOP.logoImg = storedValue;
@@ -339,97 +516,42 @@ async function uploadImage(kind, idx, file) {
     else P[idx].img = storedValue;
 
     admR();
-    $('#am').textContent = localProjectMode
-      ? `Saved image to ${storedValue.split('?')[0]}. Tap Save & publish to update data/default-state.js.`
-      : 'Image ready in browser. Tap Save & publish to save.';
+    await persistState(true);
+    if ($('#am')) {
+      $('#am').textContent = isProjectLinked()
+        ? `Saved ${storedValue.split('?')[0]} into project files ✓`
+        : 'Image saved in browser. Connect project folder (or run "npm start") to store it inside images/ for Vercel.';
+    }
   } catch (err) {
-    m.textContent = 'Image upload failed.';
+    if ($('#am')) $('#am').textContent = 'Image upload failed.';
   }
 }
 
-async function inlineLocalAsset(url) {
-  if (!url || String(url).startsWith('data:')) return url;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return url;
-    return await blobToDataUrl(await res.blob());
-  } catch (err) {
-    return url;
-  }
+function scheduleAutoSave() {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => { persistState(); }, 350);
 }
 
-async function cloneStateForExport() {
-  const copy = JSON.parse(JSON.stringify(S));
-  if (copy.shop) {
-    copy.shop.logoImg = await inlineLocalAsset(copy.shop.logoImg);
-    copy.shop.heroImg = await inlineLocalAsset(copy.shop.heroImg);
-  }
-  await Promise.all((copy.products || []).map(async p => {
-    if (p.img) p.img = await inlineLocalAsset(p.img);
-  }));
-  await Promise.all((copy.combos || []).map(async c => {
-    if (c.img) c.img = await inlineLocalAsset(c.img);
-  }));
-  return copy;
+async function writeStateToDirectory() {
+  const dataDir = await dirHandle.getDirectoryHandle('data', { create: true });
+  const fh = await dataDir.getFileHandle('default-state.js', { create: true });
+  const writable = await fh.createWritable();
+  const content =
+    'window.STALL_BASE_STATE = ' + JSON.stringify(S, null, 2) + ';\n\n' +
+    'window.STALL_PAL = ' + JSON.stringify(PAL, null, 2) + ';\n';
+  await writable.write(content);
+  await writable.close();
 }
 
-async function buildDoc() {
-  const exportState = await cloneStateForExport();
-  const j = JSON.stringify(exportState).replace(/</g, '\\u003c');
-  const head = [...document.head.querySelectorAll('[data-keep]')].map(e => e.outerHTML).join('\n');
-  const styleLinks = [...document.head.querySelectorAll('link[data-bundle]')];
-  const scriptTags = [...document.querySelectorAll('script[data-bundle]')];
-
-  let stylesHtml = '';
-  if (styleLinks.length) {
-    const cssParts = await Promise.all(styleLinks.map(l => fetch(l.href).then(r => r.text())));
-    stylesHtml = '<style data-keep="">\n' + cssParts.join('\n\n') + '\n</style>\n';
-  }
-
-  let appJsHtml = '';
-  const inlineJs = document.getElementById('appjs');
-  if (inlineJs) {
-    appJsHtml = inlineJs.outerHTML;
-  } else if (scriptTags.length) {
-    const jsParts = await Promise.all(scriptTags.map(s => fetch(s.src).then(r => r.text())));
-    appJsHtml = '<script id="appjs">\n' + jsParts.join('\n\n') + '\n<\/script>';
-  }
-
-  return '<!DOCTYPE html>\n<html lang="en"><head>\n' + head + '\n' + stylesHtml +
-    '<script id="state" type="application/json">' + j + '<\/script>\n</head><body>\n' +
-    SKEL + '\n' + appJsHtml + '\n</body></html>';
-}
-
-async function exportHtml() {
-  try {
-    $('#am').textContent = 'Bundling standalone HTML…';
-    const doc = await buildDoc();
-    const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'My-Stall-Menu.html';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    $('#am').textContent = 'Standalone HTML file downloaded.';
-  } catch (err) {
-    $('#am').textContent = 'Export failed when opened locally without a server.';
-  }
-}
-
-async function save() {
+async function persistState(quiet) {
   const m = $('#am');
   S._updatedAt = Date.now();
   try {
     localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(S));
-  } catch (err) {
-    if (!localProjectMode) {
-      m.textContent = 'Could not save to browser storage (size limit). Run "npm start" locally to store images in images/.';
-      return;
-    }
-  }
+  } catch (err) {}
+
+  heroInit();
+  refresh();
 
   if (localProjectMode) {
     try {
@@ -441,18 +563,20 @@ async function save() {
         },
         body: JSON.stringify({ ...S, _pal: PAL })
       });
-      if (!res.ok) throw new Error('save_failed');
-      heroInit();
-      refresh();
-      m.textContent = 'Saved to data/default-state.js! Push to GitHub to publish on Vercel.';
-      return;
-    } catch (err) {
-      m.textContent = 'Could not write to data/default-state.js.';
-      return;
-    }
+      if (res.ok && m && !quiet) m.textContent = 'Saved to project files ✓';
+    } catch (err) {}
+    return;
   }
 
-  heroInit();
-  refresh();
-  m.textContent = 'Saved in this browser! Use Export HTML for a backup, or run "npm start" locally to save into project files.';
+  if (dirHandle) {
+    try {
+      await writeStateToDirectory();
+      if (m && !quiet) m.textContent = 'Saved to project files ✓';
+    } catch (err) {
+      if (m) m.textContent = 'Could not write to connected folder.';
+    }
+    return;
+  }
+
+  if (m && !quiet) m.textContent = 'Saved in browser ✓';
 }

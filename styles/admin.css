@@ -35,12 +35,66 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   position: sticky;
   top: 0;
   background: var(--bg);
   padding: calc(12px + env(safe-area-inset-top, 0px)) 0 12px;
   z-index: 2;
+}
+
+.ah-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ah-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sync-pill {
+  border-radius: 99px;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.rem-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.rem-meta b {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rem-meta small {
+  color: #7a5f5c;
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.rem-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.rem-wa-adm {
+  background: #25D366;
+  color: #092613 !important;
+  border-color: transparent !important;
+  font-weight: 600;
 }
 
 .adm .keep {

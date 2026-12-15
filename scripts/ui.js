@@ -138,13 +138,51 @@ function menu(anim) {
   }
   $('#grid').innerHTML = cat === 'Combos' ? comboCards() : P.filter(p => !p.hide && (cat === 'All' || p.t === cat)).map((p, i) => {
     const q = qtyOf(p.id);
-    return `<div class="card${p.out ? ' out' : ''}" style="--n:${i}" data-open="${p.id}"><div class="im">${pic(p, PAL[p.c || 0][1])}</div><div class="row"><div><b>${esc(p.n)}</b><small>${p.out ? 'Sold out' : cur(p.p)}</small></div><button class="add" data-add="${p.id}"${p.out ? ' disabled' : ''} aria-label="Add ${esc(p.n)} to cart">${PLUS}${q ? `<i${p.id == popId ? ' class="pop"' : ''}>${q}</i>` : ''}</button></div></div>`;
+    const remCnt = p.out ? remindersFor(p.id).length : 0;
+    const statusText = p.out
+      ? (remCnt ? `Out of stock · ${remCnt} reminder${remCnt > 1 ? 's' : ''}` : 'Out of stock')
+      : cur(p.p);
+    const actionBtn = p.out
+      ? `<button class="add remind" data-remind="${p.id}" aria-label="Remind me when ${esc(p.n)} is back in stock">${BELL_SVG}${remCnt ? `<i>${remCnt}</i>` : ''}</button>`
+      : `<button class="add" data-add="${p.id}" aria-label="Add ${esc(p.n)} to cart">${PLUS}${q ? `<i${p.id == popId ? ' class="pop"' : ''}>${q}</i>` : ''}</button>`;
+    return `<div class="card${p.out ? ' out' : ''}" style="--n:${i}" data-open="${p.id}"><div class="im">${pic(p, PAL[p.c || 0][1])}</div><div class="row"><div><b>${esc(p.n)}</b><small>${statusText}</small></div>${actionBtn}</div></div>`;
   }).join('') || '<p class="empty" style="grid-column:1/-1">Nothing here yet.</p>';
   $('#grid').classList.toggle('enter', !!anim);
 }
 
+function renderReminderBox(p, errMsg) {
+  const box = $('#irem');
+  if (!box) return;
+  if (!p || !p.out) {
+    box.innerHTML = '';
+    return;
+  }
+  const list = remindersFor(p.id);
+  const latest = list[list.length - 1];
+  const stallNum = String(SHOP.whatsapp || '').replace(/\D/g, '');
+  const savedPhone = latest ? latest.phone : '';
+  box.innerHTML = `<div class="oos-box">
+    <div class="oos-head">
+      <strong>${esc(p.n)} is out of stock</strong>
+      <span class="oos-badge">× Out</span>
+    </div>
+    <p class="oos-sub">Leave your phone or WhatsApp number to set a reminder when it’s restocked.</p>
+    <div class="rem-form">
+      <input id="rem-phone" type="tel" inputmode="numeric" placeholder="Your WhatsApp / phone number" value="${esc(savedPhone)}" aria-label="Your phone number for stock reminder">
+      <button class="rem-btn" data-go="setrem">Set reminder</button>
+    </div>
+    ${errMsg ? `<div class="rem-status err">${esc(errMsg)}</div>` : ''}
+    ${latest ? `<div class="rem-status">Reminder set for ${esc(latest.phone)} ✓ (${list.length} saved)</div>` : ''}
+    ${latest && stallNum ? `<button class="wa-btn rem-wa" data-go="remwa">Send reminder on WhatsApp</button>` : ''}
+    ${stallNum ? `<div class="oos-contact">Or WhatsApp us at +${esc(stallNum)}</div>` : ''}
+  </div>`;
+}
+
 function drawItem() {
-  if (openCombo) return drawCombo();
+  if (openCombo) {
+    renderReminderBox(null);
+    return drawCombo();
+  }
   $('#iinc').innerHTML = '';
   const p = find(openId);
   $('#iart').innerHTML = pic(p, PAL[ci][1]);
@@ -156,7 +194,8 @@ function drawItem() {
   $('#iprice').textContent = cur(p.p);
   const ab = $('#addc');
   ab.disabled = !!p.out;
-  ab.firstChild.textContent = p.out ? 'Sold out ' : 'Add to cart ';
+  ab.firstChild.textContent = p.out ? 'Out of stock ' : 'Add to cart ';
+  renderReminderBox(p);
 }
 
 /* WhatsApp & Copy Cart Formatting */
@@ -260,7 +299,7 @@ function addTo(id, c) {
 
 document.addEventListener('click', e => {
   if (e.target.closest('#shop')) return;
-  const t = e.target.closest('[data-add],[data-addc],[data-copen],[data-open],[data-cat],[data-ci],[data-inc],[data-dec],[data-go]');
+  const t = e.target.closest('[data-add],[data-addc],[data-copen],[data-open],[data-remind],[data-cat],[data-ci],[data-inc],[data-dec],[data-go]');
   if (!t) return;
   const d = t.dataset;
   if (d.copen) {
@@ -277,6 +316,19 @@ document.addEventListener('click', e => {
   }
   if (d.add) {
     if (!find(d.add).out) addTo(d.add, find(d.add).c || 0);
+    return;
+  }
+  if (d.remind) {
+    openCombo = null;
+    openId = +d.remind;
+    ci = find(openId).c || 0;
+    drawItem();
+    view('item');
+    $('#v-item').scrollTop = 0;
+    setTimeout(() => {
+      const inp = $('#rem-phone');
+      if (inp) inp.focus();
+    }, 320);
     return;
   }
   if (d.open) {
@@ -319,6 +371,28 @@ document.addEventListener('click', e => {
   }
   const g = d.go;
   if (g === 'theme') applyTheme(isDarkTheme() ? 'light' : 'dark');
+  else if (g === 'setrem') {
+    const p = find(openId);
+    const inp = $('#rem-phone');
+    const raw = inp ? inp.value.trim() : '';
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length < 7) {
+      renderReminderBox(p, 'Please enter a valid phone number (at least 7 digits).');
+      return;
+    }
+    addLocalReminder(p, raw);
+    menu();
+    renderReminderBox(p);
+  }
+  else if (g === 'remwa') {
+    const p = find(openId);
+    const stallPhone = String(SHOP.whatsapp || '').replace(/\D/g, '');
+    const latest = remindersFor(openId).slice(-1)[0];
+    const custPhone = ($('#rem-phone') && $('#rem-phone').value.trim()) || (latest && latest.phone) || '';
+    if (!stallPhone || !p) return;
+    const msg = `Hi ${SHOP.name}! Please remind me on ${custPhone} when "${p.n}" is back in stock.`;
+    window.open(`https://wa.me/${stallPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  }
   else if (g === 'whatsapp') orderWhatsApp();
   else if (g === 'copy') copyCart();
   else if (g === 'cart') { sheet(); $('#sheet').classList.add('on'); }
@@ -327,6 +401,14 @@ document.addEventListener('click', e => {
   else if (g === 'clear') { Object.keys(cart).forEach(k => delete cart[k]); refresh(); }
   else if (g === 'addcur') addCur();
   else view(g);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target && e.target.id === 'rem-phone') {
+    e.preventDefault();
+    const btn = $('#rem-phone')?.parentElement?.querySelector('[data-go="setrem"]');
+    if (btn) btn.click();
+  }
 });
 
 function heroInit() {

@@ -119,7 +119,67 @@
       "p": 0,
       "c": 0,
       "d": "",
-      "shades": []
+      "shades": [],
+      "img": "images/products/product-10-new-item.png?v=1797374556011"
+    },
+    {
+      "id": 11,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": [],
+      "img": "images/products/product-11-new-item.png?v=1797374602994"
+    },
+    {
+      "id": 12,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": [
+        {
+          "id": "gsh90",
+          "name": "Marine Blue",
+          "color": "#00b3ff",
+          "img": "images/products/product-12-shade-gsh90.png?v=1797374715675"
+        },
+        {
+          "id": "himb1",
+          "name": "Emerald Green",
+          "color": "#00bd35",
+          "img": "images/products/product-12-shade-himb1.png?v=1797374722912"
+        },
+        {
+          "id": "ioj32",
+          "name": "Pearl White",
+          "color": "#ffffff",
+          "img": "images/products/product-12-shade-ioj32.png?v=1797374846322"
+        },
+        {
+          "id": "j3zj3",
+          "name": "Rubby Red",
+          "color": "#ff0000",
+          "img": "images/products/product-12-shade-j3zj3.png?v=1797374844408"
+        },
+        {
+          "id": "jyxe4",
+          "name": "Galaxy Purple",
+          "color": "#c31fff",
+          "img": "images/products/product-12-shade-jyxe4.png?v=1797374849450"
+        },
+        {
+          "id": "l5w15",
+          "name": "Diamond Pink",
+          "color": "#ff29c6",
+          "img": "images/products/product-12-shade-l5w15.png?v=1797374883248"
+        }
+      ],
+      "img": "images/products/product-12-new-item.png?v=1797374651165"
     }
   ],
   "combos": [
@@ -132,5 +192,5 @@
       "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
     }
   ],
-  "_updatedAt": 1797374447579
+  "_updatedAt": 1797374955699
 }

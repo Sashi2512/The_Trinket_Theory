@@ -130,8 +130,8 @@ function defaultModeHint() {
     return 'Add GITHUB_TOKEN in Vercel so edits & PNGs save to GitHub and show on all devices.';
   }
   return window.showDirectoryPicker
-    ? 'Click "Connect project folder" above (or run "npm start") to store PNGs & changes in project files.'
-    : 'Run "npm start" locally or deploy with GITHUB_TOKEN so edits & PNGs are visible to everyone.';
+    ? 'Click "Connect project folder" above (or run "npm run local") to store PNGs & changes in project files.'
+    : 'Run "npm run local" locally or deploy with GITHUB_TOKEN so edits & PNGs are visible to everyone.';
 }
 
 function setupNoticeHtml() {
@@ -572,7 +572,7 @@ async function uploadImage(kind, idx, file) {
     if ($('#am')) {
       $('#am').textContent = isCloudOrProjectLinked()
         ? `Uploaded ${storedValue.split('?')[0]} — visible to everyone ✓`
-        : 'Saved on this browser only. Add GITHUB_TOKEN in Vercel (or run "npm start") so everyone sees it.';
+        : 'Saved on this browser only. Add GITHUB_TOKEN in Vercel (or run "npm run local") so everyone sees it.';
     }
   } catch (err) {
     if ($('#am')) $('#am').textContent = 'Upload failed: ' + (err && err.message ? err.message : 'try a smaller image.');

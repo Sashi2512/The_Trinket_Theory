@@ -8,16 +8,16 @@
     "cartHint": "Send on WhatsApp, copy your order, or show this screen at the counter.",
     "cur": "₹",
     "hero": 9,
-    "heroImg": "",
-    "logoImg": "",
+    "heroImg": "images/landing/hero.png?v=1797367243254",
+    "logoImg": "images/brand/logo.png?v=1797367685882",
     "badge": "SRUJAN 2026",
-    "whatsapp": "919876543210"
+    "whatsapp": "917798180182"
   },
   "cats": [
     "Bowls",
     "Tumblers",
-    "Balls",
-    "Clips"
+    "Straws",
+    "Crochet"
   ],
   "products": [
     {
@@ -28,7 +28,8 @@
       "c": 0,
       "d": "Handmade ceramic bowl with a glossy glaze, tiny pink dots and a little bow on the side.",
       "out": false,
-      "k": "Bowl"
+      "k": "Bowl",
+      "img": "images/products/product-9-pookie-bowl.png?v=1797367393184"
     },
     {
       "id": 1,
@@ -37,7 +38,8 @@
       "p": 599,
       "c": 0,
       "d": "Double-wall ceramic tumbler keeps drinks cold for hours and hot for longer. Leak-proof lid.",
-      "k": "DietCoke"
+      "k": "DietCoke",
+      "img": "images/products/product-1-diet-coke-ceramic-tumbler.png?v=1797367405771"
     },
     {
       "id": 2,
@@ -51,7 +53,7 @@
     {
       "id": 3,
       "n": "Bouncy Ball",
-      "t": "Balls",
+      "t": "Straws",
       "p": 49,
       "c": 1,
       "d": "A bright rubber ball that bounces high. Great for kids and pets.",
@@ -60,7 +62,7 @@
     {
       "id": 4,
       "n": "Stress Ball",
-      "t": "Balls",
+      "t": "Straws",
       "p": 79,
       "c": 3,
       "d": "Soft squishy ball that keeps its shape. Perfect for desk and travel.",
@@ -69,7 +71,7 @@
     {
       "id": 5,
       "n": "Hair Claw Clip",
-      "t": "Clips",
+      "t": "Crochet",
       "p": 129,
       "c": 0,
       "d": "A strong grip claw clip that holds thick hair all day without slipping.",
@@ -78,7 +80,7 @@
     {
       "id": 6,
       "n": "Snap Clips",
-      "t": "Clips",
+      "t": "Crochet",
       "p": 79,
       "c": 1,
       "d": "Smooth snap clips that sit flat and stay put. Easy to wear every day.",
@@ -96,7 +98,7 @@
     {
       "id": 8,
       "n": "Jelly Ball",
-      "t": "Balls",
+      "t": "Straws",
       "p": 59,
       "c": 2,
       "d": "Glossy see-through look and a super bouncy feel.",
@@ -112,5 +114,6 @@
       "p": 999,
       "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
     }
-  ]
+  ],
+  "_updatedAt": 1797367685882
 }

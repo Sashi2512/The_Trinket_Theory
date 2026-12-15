@@ -4,7 +4,6 @@
   "private": true,
   "description": "The Trinket Theory stall menu web application",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js"
+    "local": "node tools/local-server.js"
   }
 }

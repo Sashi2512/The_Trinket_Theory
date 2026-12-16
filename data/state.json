@@ -43,9 +43,9 @@
     },
     {
       "id": 2,
-      "n": "Sipper Tumbler",
+      "n": "Emotional support cup",
       "t": "Tumblers",
-      "p": 249,
+      "p": 599,
       "c": 2,
       "d": "Light and easy to carry, with a spill-safe lid and a comfy grip.",
       "k": "Tumblers",
@@ -53,7 +53,7 @@
     },
     {
       "id": 3,
-      "n": "Bouncy Ball",
+      "n": "Crochets keychain",
       "t": "Straws",
       "p": 49,
       "c": 1,
@@ -89,9 +89,9 @@
     },
     {
       "id": 5,
-      "n": "Hair Claw Clip",
-      "t": "Crochet",
-      "p": 129,
+      "n": "Pepsi Tumbler ",
+      "t": "Tumblers",
+      "p": 599,
       "c": 0,
       "d": "A strong grip claw clip that holds thick hair all day without slipping.",
       "k": "Clips",
@@ -99,9 +99,9 @@
     },
     {
       "id": 6,
-      "n": "Snap Clips",
-      "t": "Crochet",
-      "p": 79,
+      "n": "Diet coke cup",
+      "t": "Tumblers",
+      "p": 599,
       "c": 1,
       "d": "Smooth snap clips that sit flat and stay put. Easy to wear every day.",
       "k": "Clips",
@@ -151,7 +151,7 @@
     },
     {
       "id": 12,
-      "n": "New item",
+      "n": "Pretty little sippy ",
       "t": "Bowls",
       "k": "Balls",
       "p": 0,
@@ -241,5 +241,5 @@
       "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
     }
   ],
-  "_updatedAt": 1797376793680
+  "_updatedAt": 1797434584092
 }

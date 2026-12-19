@@ -260,7 +260,7 @@
   "combos": [
     {
       "id": 1,
-      "n": "The Movie Combo",
+      "n": "Netflix & Chill Combo",
       "a": 9,
       "b": 1,
       "p": 999,
@@ -286,5 +286,5 @@
       "img": "images/combos/combo-3-new-combo.png?v=1797697221947"
     }
   ],
-  "_updatedAt": 1797697577335
+  "_updatedAt": 1797702168958
 }

@@ -54,8 +54,8 @@
     {
       "id": 3,
       "n": "Crochets keychain",
-      "t": "",
-      "p": 49,
+      "t": "Crochet",
+      "p": 97,
       "c": 1,
       "d": "Mini crochet charms for your keys, bag, or zipper. Small size, big flex.",
       "k": "Balls",
@@ -100,7 +100,7 @@
     {
       "id": 6,
       "n": "Diet-Coke Mug",
-      "t": "Tumblers",
+      "t": "Mugs",
       "p": 599,
       "c": 1,
       "d": "Same iconic vibe, but with a handle for cozy chai days.",
@@ -110,8 +110,8 @@
     {
       "id": 7,
       "n": "Melon Mood Mug",
-      "t": "Tumblers",
-      "p": 199,
+      "t": "Mugs",
+      "p": 499,
       "c": 3,
       "d": "Mini mug with juicy watermelon vibes. Small size, big personality.",
       "k": "Tumblers",
@@ -120,8 +120,8 @@
     {
       "id": 8,
       "n": "Crochet Clips",
-      "t": "",
-      "p": 59,
+      "t": "Crochet",
+      "p": 150,
       "c": 2,
       "d": "Handmade crochet flower and tulip clips. Snap them in and your hair does the talking.",
       "k": "Balls",
@@ -156,9 +156,9 @@
     {
       "id": 11,
       "n": "Old Money Fizz Flask",
-      "t": "Bowls",
+      "t": "",
       "k": "Balls",
-      "p": 0,
+      "p": 599,
       "c": 0,
       "d": "A vintage soda-can flask that looks expensive and keeps your drink cold.",
       "shades": [],
@@ -166,12 +166,12 @@
     },
     {
       "id": 12,
-      "n": "Pretty little sippy ",
-      "t": "Bowls",
-      "k": "Balls",
-      "p": 0,
+      "n": "Petal to the Metal",
+      "t": "",
+      "k": "Bowl",
+      "p": 199,
       "c": 0,
-      "d": "",
+      "d": "A tiny gold tulip with a sparkly stone bloom and little green leaves. Wear it solo for a soft look or stack it with your other chains. Comes in 6 shades.",
       "shades": [
         {
           "id": "gsh90",
@@ -214,12 +214,12 @@
     },
     {
       "id": 13,
-      "n": "New item",
+      "n": "Ma-Cherie Plate",
       "t": "Bowls",
       "k": "Balls",
-      "p": 0,
+      "p": 499,
       "c": 0,
-      "d": "",
+      "d": "Pasta night, darling. A striped plate with tiny cherries and a \"Ma Cherie\" touch, made for your creamy, saucy favourites.",
       "shades": [],
       "img": "images/products/product-13-new-item.png?v=1797375066236"
     },
@@ -228,7 +228,7 @@
       "n": "Pop-Corn Bowl",
       "t": "Bowls",
       "k": "Balls",
-      "p": 0,
+      "p": 499,
       "c": 0,
       "d": "Red-and-white scalloped bowl for movie nights, maggi, and midnight snacking.",
       "shades": [],
@@ -236,12 +236,12 @@
     },
     {
       "id": 16,
-      "n": "New item",
+      "n": "Hold Up Jar",
       "t": "Tumblers",
       "k": "Balls",
-      "p": 0,
+      "p": 249,
       "c": 0,
-      "d": "",
+      "d": "A glass jar with a lilac lid and a pearl chain. Easy to carry and good for photos.",
       "shades": [],
       "img": "images/products/product-16-new-item.png?v=1797692547135"
     },
@@ -250,9 +250,9 @@
       "n": "Pretty Little Sippy",
       "t": "",
       "k": "Balls",
-      "p": 0,
+      "p": 99,
       "c": 0,
-      "d": "",
+      "d": "Tiny bow, big main character energy. Your iced drink just got a glow up.",
       "shades": [],
       "img": "images/products/product-17-new-item.png?v=1797692562853"
     }
@@ -260,12 +260,31 @@
   "combos": [
     {
       "id": 1,
-      "n": "Movie Combo",
+      "n": "The Movie Combo",
       "a": 9,
       "b": 1,
       "p": 999,
-      "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
+      "d": "Pop Off Bowl + Diet-Coke Ceramic Tumbler with a metal straw. Your whole movie night in one combo, at ₹999 instead of ₹1,198.",
+      "img": "images/combos/combo-1-the-movie-combo.png?v=1797697023620"
+    },
+    {
+      "id": 2,
+      "n": "Pookie Combo",
+      "a": 9,
+      "b": 16,
+      "p": 749,
+      "d": "A cute bow bowl and a pearl-handle jar, a matching pair for your soft girl era. Snacks in the bowl, sips in the jar, cuteness all around. Get both for ₹749 instead of ₹848.",
+      "img": "images/combos/combo-2-new-combo.png?v=1797697097392"
+    },
+    {
+      "id": 3,
+      "n": "The Darling Combo",
+      "a": 13,
+      "b": 12,
+      "p": 0,
+      "d": "Pasta night for your darling, plus a tiny tulip necklace to wear to dinner. A cherry-striped Ma Cherie plate and a sparkly gold tulip, for ₹600 instead of ₹698.",
+      "img": "images/combos/combo-3-new-combo.png?v=1797697221947"
     }
   ],
-  "_updatedAt": 1797695040125
+  "_updatedAt": 1797697355766
 }

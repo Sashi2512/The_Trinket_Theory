@@ -16,8 +16,8 @@
   "cats": [
     "Bowls",
     "Tumblers",
-    "Straws",
-    "Crochet"
+    "Crochet",
+    "Mugs"
   ],
   "products": [
     {
@@ -33,31 +33,31 @@
     },
     {
       "id": 1,
-      "n": "Diet Coke Ceramic Tumbler",
+      "n": "Diet-Coke Ceramic Tumbler",
       "t": "Tumblers",
       "p": 599,
       "c": 0,
-      "d": "Double-wall ceramic tumbler keeps drinks cold for hours and hot for longer. Leak-proof lid.",
+      "d": "Retro can look with a steel straw. Cold drinks, zero effort.",
       "k": "DietCoke",
       "img": "images/products/product-1-diet-coke-ceramic-tumbler.png?v=1797367405771"
     },
     {
       "id": 2,
-      "n": "Emotional support cup",
+      "n": "Emotional Support Cup",
       "t": "Tumblers",
       "p": 599,
       "c": 2,
-      "d": "Light and easy to carry, with a spill-safe lid and a comfy grip.",
+      "d": "Your daily dose of chaos in ceramic form. Comes with a straw, so you can sip through your feelings.",
       "k": "Tumblers",
       "img": "images/products/product-2-sipper-tumbler.png?v=1797371349363"
     },
     {
       "id": 3,
       "n": "Crochets keychain",
-      "t": "Straws",
+      "t": "",
       "p": 49,
       "c": 1,
-      "d": "A bright rubber ball that bounces high. Great for kids and pets.",
+      "d": "Mini crochet charms for your keys, bag, or zipper. Small size, big flex.",
       "k": "Balls",
       "img": "images/products/product-3-bouncy-ball.png?v=1797374014761",
       "shades": [
@@ -93,85 +93,74 @@
       "t": "Tumblers",
       "p": 599,
       "c": 0,
-      "d": "A strong grip claw clip that holds thick hair all day without slipping.",
+      "d": "Deep blue, super glossy, and weirdly good for your mood.",
       "k": "Clips",
       "img": "images/products/product-5-hair-claw-clip.png?v=1797374244818"
     },
     {
       "id": 6,
-      "n": "Diet coke cup",
+      "n": "Diet-Coke Mug",
       "t": "Tumblers",
       "p": 599,
       "c": 1,
-      "d": "Smooth snap clips that sit flat and stay put. Easy to wear every day.",
+      "d": "Same iconic vibe, but with a handle for cozy chai days.",
       "k": "Clips",
       "img": "images/products/product-6-snap-clips.png?v=1797374033337"
     },
     {
       "id": 7,
-      "n": "Mini Tumbler",
+      "n": "Melon Mood Mug",
       "t": "Tumblers",
       "p": 199,
       "c": 3,
-      "d": "Small size for a quick cup of tea or coffee on the go.",
+      "d": "Mini mug with juicy watermelon vibes. Small size, big personality.",
       "k": "Tumblers",
       "img": "images/products/product-7-mini-tumbler.png?v=1797374246559"
     },
     {
       "id": 8,
-      "n": "Jelly Ball",
-      "t": "Straws",
+      "n": "Crochet Clips",
+      "t": "",
       "p": 59,
       "c": 2,
-      "d": "Glossy see-through look and a super bouncy feel.",
+      "d": "Handmade crochet flower and tulip clips. Snap them in and your hair does the talking.",
       "k": "Balls",
       "img": "images/products/product-8-jelly-ball.png?v=1797374249939",
       "shades": [
         {
           "id": "onau0",
-          "name": "Shade 1",
-          "color": "#e8668a",
+          "name": "Blue Bloom",
+          "color": "#16a5fe",
           "img": "images/products/product-8-shade-onau0.png?v=1797692509672"
         },
         {
           "id": "ouwb1",
-          "name": "Shade 2",
-          "color": "#7fcf95",
-          "img": ""
+          "name": "Lavender Haze",
+          "color": "#e7eaee",
+          "img": "images/products/product-8-shade-ouwb1.png?v=1797694612753"
         },
         {
           "id": "ove22",
-          "name": "Shade 3",
-          "color": "#8dbfe8",
-          "img": ""
+          "name": "Pink Tulip",
+          "color": "#f07fc7",
+          "img": "images/products/product-8-shade-ove22.png?v=1797694619348"
         },
         {
           "id": "ovm23",
-          "name": "Shade 4",
-          "color": "#243b6e",
-          "img": ""
+          "name": "Butter Tulip",
+          "color": "#deef62",
+          "img": "images/products/product-8-shade-ovm23.png?v=1797694729802"
         }
       ]
     },
     {
-      "id": 10,
-      "n": "New item",
-      "t": "Bowls",
-      "k": "Balls",
-      "p": 0,
-      "c": 0,
-      "d": "",
-      "shades": [],
-      "img": "images/products/product-10-new-item.png?v=1797374556011"
-    },
-    {
       "id": 11,
-      "n": "New item",
+      "n": "Old Money Fizz Flask",
       "t": "Bowls",
       "k": "Balls",
       "p": 0,
       "c": 0,
-      "d": "",
+      "d": "A vintage soda-can flask that looks expensive and keeps your drink cold.",
       "shades": [],
       "img": "images/products/product-11-new-item.png?v=1797374602994"
     },
@@ -235,31 +224,20 @@
       "img": "images/products/product-13-new-item.png?v=1797375066236"
     },
     {
-      "id": 14,
-      "n": "New item",
-      "t": "Bowls",
-      "k": "Balls",
-      "p": 0,
-      "c": 0,
-      "d": "",
-      "shades": [],
-      "img": "images/products/product-14-new-item.png?v=1797376771185"
-    },
-    {
       "id": 15,
-      "n": "New item",
+      "n": "Pop-Corn Bowl",
       "t": "Bowls",
       "k": "Balls",
       "p": 0,
       "c": 0,
-      "d": "",
+      "d": "Red-and-white scalloped bowl for movie nights, maggi, and midnight snacking.",
       "shades": [],
       "img": "images/products/product-15-new-item.png?v=1797376787293"
     },
     {
       "id": 16,
       "n": "New item",
-      "t": "Bowls",
+      "t": "Tumblers",
       "k": "Balls",
       "p": 0,
       "c": 0,
@@ -269,8 +247,8 @@
     },
     {
       "id": 17,
-      "n": "New item",
-      "t": "Bowls",
+      "n": "Pretty Little Sippy",
+      "t": "",
       "k": "Balls",
       "p": 0,
       "c": 0,
@@ -289,5 +267,5 @@
       "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
     }
   ],
-  "_updatedAt": 1797692644216
+  "_updatedAt": 1797695040125
 }

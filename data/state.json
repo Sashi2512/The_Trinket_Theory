@@ -55,7 +55,7 @@
       "id": 3,
       "n": "Crochets keychain",
       "t": "Crochet",
-      "p": 90,
+      "p": 99,
       "c": 1,
       "d": "Mini crochet charms for your keys, bag, or zipper. Small size, big flex.",
       "k": "Balls",
@@ -121,7 +121,7 @@
       "id": 8,
       "n": "Crochet Clips",
       "t": "Crochet",
-      "p": 140,
+      "p": 149,
       "c": 2,
       "d": "Handmade crochet flower and tulip clips. Snap them in and your hair does the talking.",
       "k": "Balls",
@@ -286,5 +286,5 @@
       "img": "images/combos/combo-3-new-combo.png?v=1797697221947"
     }
   ],
-  "_updatedAt": 1797697465251
+  "_updatedAt": 1797697577335
 }

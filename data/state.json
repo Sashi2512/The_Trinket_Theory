@@ -10,7 +10,7 @@
     "hero": 9,
     "heroImg": "images/landing/hero.png?v=1797367243254",
     "logoImg": "images/brand/logo.jpg?v=1797692421342",
-    "badge": "SRUJAN 2026",
+    "badge": "SHRUJAN 2026",
     "whatsapp": "917798180182"
   },
   "cats": [
@@ -286,5 +286,5 @@
       "img": "images/combos/combo-3-new-combo.png?v=1797697221947"
     }
   ],
-  "_updatedAt": 1797702168958
+  "_updatedAt": 1797703950841
 }

@@ -9,7 +9,7 @@
     "cur": "₹",
     "hero": 9,
     "heroImg": "images/landing/hero.png?v=1797367243254",
-    "logoImg": "images/brand/logo.png?v=1797367685882",
+    "logoImg": "images/brand/logo.jpg?v=1797692421342",
     "badge": "SRUJAN 2026",
     "whatsapp": "917798180182"
   },
@@ -125,7 +125,33 @@
       "c": 2,
       "d": "Glossy see-through look and a super bouncy feel.",
       "k": "Balls",
-      "img": "images/products/product-8-jelly-ball.png?v=1797374249939"
+      "img": "images/products/product-8-jelly-ball.png?v=1797374249939",
+      "shades": [
+        {
+          "id": "onau0",
+          "name": "Shade 1",
+          "color": "#e8668a",
+          "img": "images/products/product-8-shade-onau0.png?v=1797692509672"
+        },
+        {
+          "id": "ouwb1",
+          "name": "Shade 2",
+          "color": "#7fcf95",
+          "img": ""
+        },
+        {
+          "id": "ove22",
+          "name": "Shade 3",
+          "color": "#8dbfe8",
+          "img": ""
+        },
+        {
+          "id": "ovm23",
+          "name": "Shade 4",
+          "color": "#243b6e",
+          "img": ""
+        }
+      ]
     },
     {
       "id": 10,
@@ -195,7 +221,7 @@
           "img": "images/products/product-12-shade-l5w15.png?v=1797374883248"
         }
       ],
-      "img": "images/products/product-12-new-item.png?v=1797374651165"
+      "img": "images/products/product-12-pretty-little-sippy.png?v=1797692494291"
     },
     {
       "id": 13,
@@ -229,6 +255,28 @@
       "d": "",
       "shades": [],
       "img": "images/products/product-15-new-item.png?v=1797376787293"
+    },
+    {
+      "id": 16,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": [],
+      "img": "images/products/product-16-new-item.png?v=1797692547135"
+    },
+    {
+      "id": 17,
+      "n": "New item",
+      "t": "Bowls",
+      "k": "Balls",
+      "p": 0,
+      "c": 0,
+      "d": "",
+      "shades": [],
+      "img": "images/products/product-17-new-item.png?v=1797692562853"
     }
   ],
   "combos": [
@@ -241,5 +289,5 @@
       "d": "A cosy movie-night set: the Pookie Bowl for snacks and a ceramic tumbler for your drink."
     }
   ],
-  "_updatedAt": 1797434584092
+  "_updatedAt": 1797692644216
 }

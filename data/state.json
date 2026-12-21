@@ -261,7 +261,7 @@
     {
       "id": 1,
       "n": "Netflix & Chill Combo",
-      "a": 9,
+      "a": 15,
       "b": 1,
       "p": 999,
       "d": "Pop Off Bowl + Diet-Coke Ceramic Tumbler with a metal straw. Your whole movie night in one combo, at ₹999 instead of ₹1,198.",
@@ -286,5 +286,5 @@
       "img": "images/combos/combo-3-new-combo.png?v=1797697221947"
     }
   ],
-  "_updatedAt": 1797703950841
+  "_updatedAt": 1797853451937
 }
